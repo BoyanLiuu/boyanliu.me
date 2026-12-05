@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { CodeBlock } from "./code-block";
-import { Playground, YouTube } from "./embeds";
+import { LivePoll, Playground, YouTube } from "./embeds";
 
 /** Internal links use next/link; external links open normally with safe rel attributes. */
 const Anchor = ({ href = "", ...props }: ComponentProps<"a">) => {
@@ -66,4 +66,5 @@ export const mdxComponents = {
   Figure,
   YouTube,
   Playground,
+  LivePoll,
 };

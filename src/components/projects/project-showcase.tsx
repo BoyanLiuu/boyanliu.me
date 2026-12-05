@@ -1,3 +1,4 @@
+import { ArrowUpRightIcon } from "@phosphor-icons/react/ssr";
 import { formatProjectDate } from "@/lib/date";
 import Image from "next/image";
 import Link from "next/link";
@@ -34,7 +35,32 @@ export const ProjectShowcase = ({
       <div className="flex flex-col p-6 md:p-10 lg:py-12 lg:pr-8 lg:pl-12">
         <h3 className="font-display text-h2 font-bold text-balance">
           <Morph name={morph.title} kind="text">
-            <span className="inline-block">{project.title}</span>
+            {/*
+             * The title opens the running app, the pill below opens the case
+             * study — two destinations, so the title carries an arrow to say
+             * which one leaves the site. Projects with no demo keep a plain
+             * heading rather than a link that goes nowhere.
+             */}
+            {project.links.demo ? (
+              <a
+                href={project.links.demo}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group/demo inline-flex items-baseline gap-1.5 hover:text-accent"
+              >
+                <span className="inline-block">{project.title}</span>
+                <ArrowUpRightIcon
+                  aria-hidden
+                  weight="bold"
+                  className="size-[0.55em] shrink-0 transition-transform group-hover/demo:-translate-y-0.5 group-hover/demo:translate-x-0.5"
+                />
+                <span className="sr-only">
+                  — open the live app in a new tab
+                </span>
+              </a>
+            ) : (
+              <span className="inline-block">{project.title}</span>
+            )}
           </Morph>
         </h3>
         <Label className="mt-2 block text-muted">

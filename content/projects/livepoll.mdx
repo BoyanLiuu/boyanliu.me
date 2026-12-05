@@ -1,0 +1,221 @@
+---
+title: Livepoll
+summary: Ask a question, share a link, watch a room answer it. Votes land on every open screen in under a second, nobody makes an account, and a poll can be pasted into someone else's article as one iframe.
+outcome: 50 votes at once, none lost
+date: "2026-12-05"
+role: Solo
+stack: [nextjs, react, typescript, tailwind, shadcn, postgres, prisma, supabase]
+status: live
+featured: true
+order: 0
+cover: /projects/livepoll/cover.png
+coverAlt: Livepoll's landing page, deep green, with the headline "Ask the room. Watch it answer." beside a create-a-poll form, and a sample poll on the right showing 38 votes across four lunch options with the same poll mirrored on a phone.
+problem: A poll on a projector is the one place a lost update has an audience. Two people tap at the same moment and the total goes down while a room watches. I wanted to build the thing where correctness under concurrency is visible rather than theoretical, and to get a tally change out to every open screen without a refresh.
+approach: One Postgres function whose body is the transaction, so no caller can skip the boundary — atomic counter updates, row locks taken in id order, and an advisory lock that serialises one voter while leaving different voters parallel. A trigger broadcasts the new numbers on the poll's own topic, and the browser reconciles that against its own optimistic update using a monotonic version column.
+result: Live on Vercel. 50 simultaneous votes and 50 simultaneous vote changes both hold the invariant per option. Results can stay hidden until you vote, enforced by a discriminated union rather than by vigilance, and the poll embeds in a third-party page with none of my JavaScript on it.
+media:
+  - type: image
+    src: /projects/livepoll/manage.png
+    alt: Livepoll's manage view for the framework poll, showing 72 votes across React, Vue, Svelte and Solid with bars and percentages, a QR code and share link, the manage link with its key masked, and a ready-to-paste iframe snippet.
+    caption: The manage view. The creator token in the manage link is masked in this screenshot — holding it is what lets you close or delete the poll.
+    theme: any
+links:
+  repo: https://github.com/BoyanLiuu/livepoll
+  demo: https://livepoll-khaki.vercel.app
+---
+
+Livepoll is a realtime poll you can make in about fifteen seconds. Type a
+question and two to ten answers, press one button, and you get a URL. Put it on
+a slide or in a Slack thread; people open it, tap an answer, and the bars move
+on every screen that has the poll open.
+
+This one is real, and it is the embed — one `<iframe>` pointing at Livepoll,
+with none of its JavaScript running on this page. Vote in it and the numbers
+move here and on anyone else's copy at the same time.
+
+<LivePoll
+  slug="Fmwk2026"
+  title="Which framework do you reach for in 2026?"
+  height={540}
+  caption="A live poll, embedded. It opened with illustrative counts so the bars were not empty on day one; everything since is real votes."
+/>
+
+That is the whole integration — the snippet Livepoll's manage view hands you,
+pasted into this page:
+
+```html
+<iframe
+  src="https://livepoll-khaki.vercel.app/embed/Fmwk2026"
+  width="100%"
+  height="540"
+  style="border:0"
+  title="Which framework do you reach for in 2026?"
+></iframe>
+```
+
+There is a second optional line — `<script src="…/embed.js" async>` — which
+lets the frame tell the page how tall it wants to be. This page deliberately
+leaves it out: it would mean running another origin's JavaScript here to save a
+scrollbar, so the height is set twice in CSS instead, once for phones where the
+question wraps onto a second line.
+
+### Scan it and watch both screens
+
+<Figure
+  src="/projects/livepoll/qr.svg"
+  alt="A QR code that opens the poll's voting page at livepoll-khaki.vercel.app/p/Fmwk2026."
+  width={200}
+  height={200}
+  caption="Scan it from a second device, vote there, and watch the bars move in the frame above without touching this page."
+/>
+
+That is the claim worth testing rather than reading. The two screens are two
+different browsers holding two different WebSockets, and neither one reloads.
+
+## What it does
+
+- **No accounts, anywhere.** Making a poll puts an opaque token in your
+  browser's `localStorage`; holding it is what lets you close, reopen or delete
+  the poll. A voter is an `httpOnly` cookie the server mints on a first vote,
+  which is what shows you your own answer when you come back.
+- **Results can stay hidden until you vote.** A ballot with no numbers on it,
+  and the numbers are withheld from the page, the realtime payload and the share
+  image — not hidden with CSS.
+- **Live without a refresh.** A database trigger broadcasts the new numbers on
+  the poll's own channel; every open browser patches its own copy.
+- **A vote is final.** On a pick-any poll you can add answers, you just cannot
+  take one back.
+- **Embeddable.** One iframe, no script on the host page, so it works on
+  WordPress, Webflow, Blogger or hand-written HTML.
+- **Deduplication is deliberately soft.** Clearing the cookie or opening a
+  private window defeats it. The interface says so rather than implying a
+  guarantee it cannot keep.
+
+## How a vote travels
+
+<Figure
+  src="/projects/livepoll/vote-path.svg"
+  alt="How a vote travels: the voter's browser calls a Server Action, which calls livepoll.cast_vote in Postgres as one round trip and one transaction. A trigger then broadcasts the new tally on the poll's own channel, and every open browser patches its copy without reloading."
+  width={1200}
+  height={460}
+/>
+
+Application data goes one way — Server Action, service, Prisma — and the dotted
+line back is the only exception. No arrangement of the server gets a message
+into a page that has already rendered, so the browser holds one WebSocket. That
+is the only reason a publishable Supabase key exists in the project at all.
+
+## Getting many votes onto one row without losing any
+
+Every vote goes through one Postgres function whose body _is_ the transaction,
+so no caller can skip the boundary and the whole operation is one round trip.
+It is "set my selection", not "add a vote" — setting is safe to repeat, while an
+increment applied twice is wrong.
+
+- **Atomic counters.** `SET vote_count = vote_count + 1`, read and written in one
+  statement under a lock Postgres takes itself. A lost update needs a
+  read-modify-write to lose anything, and there isn't one.
+- **Locks in id order.** Changing a vote touches two counter rows, so Alice
+  moving A→B while Bob moves B→A would each hold the row the other needs.
+  Ordered by id, they queue instead of deadlocking.
+- **An advisory lock on the voter.** The first review's find: `FOR UPDATE`
+  locked the counters, but every _decision_ came from unlocked reads of the
+  voter's own rows, so two concurrent taps from one person both read "no vote
+  yet". The lock serialises one voter and leaves different voters parallel.
+
+Two assertions run against real Postgres through the same service the app calls:
+50 simultaneous first votes, then 50 simultaneous vote _changes_. The second is
+the one that catches a bad decrement, and the first never can — a change moves a
+vote across two rows, so the total it checks never moves. Both check
+`vote_count = count(votes)` **per option**, because two equal-and-opposite
+errors would cancel in a sum.
+
+## Hidden results are withheld, not unrendered
+
+`Tally`, the type carrying a poll's state to the client, is a discriminated
+union on whether you may see the numbers, and the hidden branch carries a shape
+with no vote count field at all. There is nowhere to put a number you should not
+have, so leaking one is a compile error rather than an oversight.
+
+That was written for the page, and then paid for itself twice on surfaces that
+did not exist yet. The realtime topic is public, so the **payload** has to
+withhold too: counts ride the broadcast only when the poll shows results before
+voting, and otherwise a voter who has earned them refetches through a server
+call that decides, again, that they may have them. And the **share image** a
+link unfurls into Slack renders the anonymous view, so a cached preview can
+under-report but never leak.
+
+## Reconciling an optimistic UI against a broadcast
+
+The numbers on screen have two writers: your own vote's response, and a
+broadcast caused by somebody else's. Both send full snapshots, so whichever
+_arrives_ last wins — which is not the same as whichever _is_ newest. Your
+response, computed before another voter's commit and landing after their
+broadcast, walks the counts backwards. On a projected counter, a number going
+down is indistinguishable from the lost update the transaction is provably
+correct about.
+
+The fix is a monotonic version column, bumped on every mutating path. Not a
+timestamp: two transactions' `now()` interleave, and the newest vote's
+`created_at` is not monotonic at all — a change does not move it and a deselect
+moves it backwards. With ordering in place the authority divides cleanly: the
+response knows whose selection it is, the broadcast knows the counts, and
+neither writes the other's half.
+
+## The embed: an iframe, not a widget
+
+Two separate questions hide inside "put this poll on someone else's page", and
+conflating them is the easy mistake. **Rendering** is where the widget's
+document and JavaScript environment live. **Distribution** is how the code that
+renders it gets onto the page — and they are independent, because a script that
+injects an iframe still ends up with an iframe on the page.
+
+There are only two rendering approaches. **Inside an `<iframe>`** the frame is
+its own website, so host CSS cannot touch the widget's styling and host
+JavaScript — polyfills, monkeypatched globals — cannot touch its runtime. Setup
+is HTML only. The costs are real: a fixed height clips long labels, it paints
+slower than inline, and the same isolation means a host who _wants_ to theme it
+cannot. **Rendered into the host's own DOM** it is faster and feels native, but
+it is now exposed to global CSS and a JavaScript environment nobody can predict.
+
+One argument is mine rather than the general case, and it settled the choice.
+Livepoll holds a browser WebSocket using a publishable key. Same-context
+rendering would put that key and that live subscription inside a stranger's
+JavaScript runtime, readable by any script on the page, and would make the
+connection depend on the publisher's CSP allowing my `wss://` origin — which
+publisher CSPs generally do not. Inside an iframe the widget's runtime _is_ my
+origin, so the exposure is identical to my own site's. That turns a
+per-publisher risk into no new risk at all.
+
+What it costs: `voter_token` is a cookie, so deduplication becomes per embedding
+site. Chrome partitions it, meaning someone who votes on one blog is a different
+voter on the next, and Safari blocks it outright — so an embed there still
+renders, still votes, still shows live results, and simply cannot say which
+answer was yours.
+
+## The manage view is deliberately unframeable
+
+A creator closes, reopens or deletes a poll from a manage view, authorized by
+possession of the creator token rather than by any identity. Framing policy is
+therefore set per route: `frame-ancestors *` on the embed only, while the vote
+and manage pages stay `'none'`. One policy for the whole app would have to
+choose between "embeddable" and "safe to click in", and the manage view settles
+it — a framed Delete under a transparent overlay is textbook clickjacking, and
+delete has no undo. So the screenshot above is a screenshot, not an embed, and
+that is by design.
+
+## Where it stops
+
+Demo scale, and the two numbers have separate causes. **Writers** are capped by
+database connections — the Prisma pool inside a free-tier Supabase project
+shared with four sibling apps — at about five genuinely overlapping
+transactions. **Watchers** are capped by realtime messages, 100 a second counted
+per delivery, at about 25 per poll. Raising one buys nothing for the other,
+which is the useful part; reading a capacity number off the wrong half of the
+system is a mistake I made here before I measured.
+
+One thing is argued rather than proven: the advisory lock has no test that fails
+without it. After several attempts I could not make two votes from the _same_
+voter demonstrably overlap through one client, and the lockless version produced
+the right answer every time. It is reasoned from the SQL, and saying so seemed
+better than implying otherwise.
