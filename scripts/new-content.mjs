@@ -61,7 +61,7 @@ const project = `---
 title: ${quote(title)}
 summary: "TODO: one line for the card."
 outcome: "TODO: the headline result, e.g. p99 3 s → 300 ms"
-year: ${today.slice(0, 4)}
+date: ${today.slice(0, 10)}
 role: "TODO: Solo, Tech lead, …"
 stack: [todo]
 draft: true

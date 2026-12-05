@@ -1,12 +1,17 @@
+import { projectDateKey } from "@/lib/date";
 import { allProjects } from "content-collections";
 import { countValues, includeDrafts, visible } from "./content";
 
 export type Project = (typeof allProjects)[number];
 
-/** Ordered by `order`, then newest year. Drafts only in development. */
+/** Ordered by `order`, then newest date. Drafts only in development. */
 export const getProjects = (): Project[] =>
   visible(allProjects, includeDrafts).sort(
-    (a, b) => (a.order ?? 99) - (b.order ?? 99) || b.year - a.year,
+    (a, b) =>
+      (a.order ?? 99) - (b.order ?? 99) ||
+      // `projectDateKey` pads a coarse value to the end of its period, so a
+      // year-only project does not sort as 1 January.
+      projectDateKey(b.date).localeCompare(projectDateKey(a.date)),
   );
 
 export const getProjectBySlug = (slug: string): Project | undefined =>

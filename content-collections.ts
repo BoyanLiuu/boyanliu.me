@@ -51,7 +51,24 @@ const projects = defineCollection({
     title: z.string().min(1),
     summary: z.string().min(1),
     outcome: z.string().min(1),
-    year: z.number().int(),
+    /*
+     * `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. Replaces a bare `year: number`.
+     *
+     * THREE WIDTHS BECAUSE THE PRECISION IS PART OF THE FACT. Two projects
+     * here are old enough that only the year is known — `dark-room` (2019) and
+     * `frontend-mentor` (2021) — so a required full date would have meant
+     * inventing a day, and an invented "2019-01-01" renders as a fact.
+     * `formatProjectDate` renders each width honestly.
+     *
+     * The 2026 projects' dates come from their repositories' last commits,
+     * which is evidence rather than recollection.
+     */
+    date: z
+      .string()
+      .regex(
+        /^\d{4}(-\d{2}(-\d{2})?)?$/,
+        "Use YYYY, YYYY-MM or YYYY-MM-DD",
+      ),
     role: z.string().min(1),
     stack: z.array(z.string()).min(1),
     status: z.enum(["live", "in-progress", "archived"]).default("live"),

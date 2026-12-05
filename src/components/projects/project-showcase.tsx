@@ -1,3 +1,4 @@
+import { formatProjectDate } from "@/lib/date";
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
@@ -37,7 +38,7 @@ export const ProjectShowcase = ({
           </Morph>
         </h3>
         <Label className="mt-2 block text-muted">
-          {project.year} · {project.role}
+          {formatProjectDate(project.date)} · {project.role}
         </Label>
         <p className="mt-4 text-body text-muted">{project.summary}</p>
         <p className="mt-4 font-display text-h3 font-bold text-accent">

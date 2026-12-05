@@ -1,3 +1,4 @@
+import { formatProjectDate } from "@/lib/date";
 import "katex/dist/katex.min.css";
 import type { Metadata } from "next";
 import { pageAlternates, pageOpenGraph } from "@/lib/seo";
@@ -115,7 +116,7 @@ export default async function CaseStudy({ params }: Props) {
         <aside className="col-span-4 grid grid-cols-2 gap-x-4 md:col-span-8 md:grid-cols-4 lg:col-span-3 lg:block">
           <div className="contents lg:sticky lg:top-6 lg:block">
             <Fact label="Role">{project.role}</Fact>
-            <Fact label="Year">{project.year}</Fact>
+            <Fact label="Date">{formatProjectDate(project.date)}</Fact>
             <Fact label="Stack">{project.stack.join(" · ")}</Fact>
             <Fact label="Result">
               <span className="font-display text-h2 font-bold text-accent">

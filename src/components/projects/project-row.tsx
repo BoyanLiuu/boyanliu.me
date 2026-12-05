@@ -1,3 +1,4 @@
+import { formatProjectDate } from "@/lib/date";
 import Link from "next/link";
 import { Morph, projectMorph } from "@/components/motion/morph";
 import { Frame } from "@/components/swiss/frame";
@@ -33,7 +34,7 @@ export const ProjectRow = ({ project }: { project: Project }) => {
       </p>
       <div className="col-span-4 md:col-span-3 lg:col-span-2 lg:text-right">
         <Label className="block">{project.stack.join(" / ")}</Label>
-        <Label className="mt-1 block">{project.year}</Label>
+        <Label className="mt-1 block">{formatProjectDate(project.date)}</Label>
       </div>
     </Row>
   );
