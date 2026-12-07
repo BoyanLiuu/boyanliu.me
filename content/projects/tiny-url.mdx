@@ -1,0 +1,144 @@
+---
+title: tiny-url
+summary: A URL shortener whose analytics record when a link was opened and never who opened it. Anyone can shorten without an account; signing in buys a link with no expiry, a dashboard, and per-link analytics.
+outcome: A 1-second first click, measured and left alone
+date: "2026-12-06"
+role: Solo
+stack: [nextjs, react, typescript, tailwind, postgres, prisma, supabase, redis]
+status: live
+featured: true
+order: 0
+cover: /projects/tiny-url/cover.png
+coverAlt: tiny-url's landing page on cream paper stock, with the headline "Short links that remember when, not who" beside a shorten form, an example short link card stamped Live, and a sample click record listing times, referrers, countries and visitor hashes.
+problem: A URL shortener is the easiest thing to build badly. Sequential codes publish a browsable index of every link on the site — researchers have swept other shorteners and surfaced private documents that way — and analytics that are useful to an owner are usually built by storing enough about a visitor to identify them. I wanted the version where neither is true, and where the reasons are written down rather than assumed.
+approach: Short codes come from a Redis counter multiplied by a secret odd factor modulo 62⁶, which is a bijection — so codes cannot collide and consecutive links do not produce consecutive codes. A visitor is counted as a truncated sha256 of their address and a constant secret held outside the database, so a returning visitor is recognisable and an individual is not identifiable. Every claim the design makes is checked by breaking it and watching a named test fail.
+result: Live on Vercel. 619 tests, 101 of them against real Postgres. The redirect's p95 was measured before deciding whether to cache it — 26ms of database work when warm, about a second cold — and the planned Redis cache was then not built, because the second is the function boot and only an edge layer would remove it.
+media: []
+links:
+  repo: https://github.com/BoyanLiuu/tiny-url
+  demo: https://tinyl.vercel.app
+---
+
+tiny-url turns a long address into six characters. Paste a link, get a short
+one, share it, watch the count go up. Shortening needs no account. Signing in
+is what buys a link that never expires, a dashboard, and per-link analytics.
+
+The second half of that is what I cared about. Analytics and privacy are
+usually traded against each other, and I wanted to find out whether they have
+to be.
+
+## What I set out to learn
+
+Four things, each with a wrong answer that still works.
+
+**Coordination around one shared number.** Every short code comes from a single
+counter. That is a distributed-systems problem in miniature: `INCR`, what
+happens when the store is down, whether the next value can be guessed. A random
+generator is easier and teaches none of it.
+
+**Indexing as a measurement, not a habit.** Adding an index and assuming it
+helped is easy. I wanted to run `EXPLAIN ANALYZE` and say what changed.
+
+**Aggregates in SQL, not in application code.** The analytics are hand-written
+`$queryRaw` rather than an ORM, so their cost is legible.
+
+**Deciding with a number.** The plan had a Redis cache. I deferred it until
+there was a deployment to measure, measured it, and did not build it.
+
+## How it works
+
+<Diagram
+  name="tiny-url/architecture"
+  alt="Three boundaries. Browsers: an owner signed in, and a visitor following a link. One Next.js app on Vercel: Clerk middleware on an allowlist that never covers the redirect, the route handlers for create, list, edit and stats, a token-gated daily sweep, and GET on a short code which answers 302 and then logs the click. Managed services: Upstash Redis for the counter and rate limits, Google Safe Browsing checked on create, Clerk for sessions, and Supabase Postgres holding the links and clicks tables."
+  caption="One app, three managed services, no cache. The highlighted pair is the hot path, and the only thing a stranger ever touches."
+/>
+
+No API gateway, no microservices, no cache. A textbook diagram has all three.
+At this scale the gateway is a hop that adds latency, and the cache turned out
+to be unnecessary — the measurement is at the end of this page.
+
+Two choices in that diagram are worth calling out. The Clerk middleware runs on
+an **allowlist** that never covers `/:slug`. The generated matcher ran
+everywhere, so every recipient of every short link paid for a session lookup
+the redirect never reads. The redirect also talks to Postgres directly, because
+it is the one path where indirection is just latency.
+
+A short code is **not random**. Redis hands out the next integer. That integer
+is multiplied by a secret odd factor modulo 62⁶, then base62-encoded. The
+multiplication is a bijection, so two counter values can never produce the same
+code: collisions are impossible rather than retried. And because it scrambles,
+link 101 does not sit beside link 100.
+
+That last part is the point. A raw counter publishes an ordered index of every
+link on the site, and the harm is documented — Georgiev and Shmatikov swept
+bit.ly and goo.gl and found live private OneDrive files and Maps directions to
+people's homes.
+
+Following a link is **one indexed read and a 302**. Never a 301: browsers cache
+those permanently, which costs the ability to move a link, expire it, or count
+it.
+
+The click row is written **after** the redirect has gone out, so recording a
+visit never delays one.
+
+## When, not who
+
+A visitor is stored as `sha256(address + secret)`, truncated. The secret lives
+outside the database and never changes.
+
+Constant is the important word. It means one person stays recognisable as _a_
+returning visitor across any range, which is what makes a unique count mean
+anything. It also means nobody can tell who they are, the link's owner
+included. No raw address is written. No cookie is set for a visitor.
+
+The caveat belongs here too: this is a permanent pseudonym, not anonymous data.
+A leaked secret and a leaked table together would be reversible. Either alone
+is useless.
+
+There is one promise here a stranger can check without taking my word for it.
+Add a `+` to any short link and it shows the destination without counting a
+visit.
+
+<Figure
+  src="/projects/tiny-url/preview.png"
+  alt="tiny-url's preview page for tinyl.vercel.app/code-source, naming github.com as the destination with the full URL beneath it, the line 'Looking is not a visit — this did not count as a click, and the owner sees nothing. Following the link below does.' and a Continue to the site button."
+/>
+
+Two details in it matter. The page looks the destination up itself instead of
+reading it from a query string, because `/preview?to=anywhere` would be a page
+on my domain vouching for an address I never issued. And `Continue to the site`
+points at the short URL, not the destination, so following it counts. A preview
+that quietly skipped the count would be a nicer demo and a false one.
+
+## The cache I measured and did not build
+
+The plan had a Redis cache and edge middleware in front of the redirect. Its
+one deliverable was the redirect's p95, before and after. I deferred it until
+there was something real to measure.
+
+|                    |    p50 |                                     |
+| ------------------ | -----: | ----------------------------------- |
+| a static asset     |  72 ms | the network floor from my laptop    |
+| the redirect, warm |  98 ms | so the database costs about 26 ms   |
+| the redirect, cold | ~1.1 s | an idle serverless function booting |
+
+Warm, there was nothing to win. A cache removes database time, and 26 ms of it
+sat behind a 72 ms network floor.
+
+Cold, the redirect takes ten times as long, and that is the common case on low
+traffic. But the second is the **function boot**, not the query, and Redis does
+not remove a boot. Only edge middleware would, by answering without waking the
+function.
+
+So the measurement did two jobs. It refused the cache, and it corrected which
+half of the plan was worth building. Shipping first would have shipped the
+wrong half and called it a win.
+
+What settled it was the cost, not the benefit. A cache is a second source of
+truth for a link's destination, on the only path strangers use, and its failure
+mode is a stale redirect — invisible to the owner, visible to everyone else.
+One source of truth was worth more than nine hundred milliseconds.
+
+Two more pieces went the same way: a script to generate two million synthetic
+clicks, and a nightly rollup table. Both existed to support a comparison that
+stopped mattering once the real numbers arrived.

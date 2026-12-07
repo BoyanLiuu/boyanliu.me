@@ -1,0 +1,40 @@
+%% A COMPONENT diagram: what the pieces are and who talks to whom. The request
+%% FLOW is described in the prose instead — one diagram should answer one
+%% question.
+%% ---
+%% No API gateway and no microservices, deliberately: this is one Next.js app
+%% on Vercel, and drawing a gateway would be a diagram of a different system.
+flowchart LR
+  subgraph browsers["Browsers"]
+    direction TB
+    OWNER["Owner<br/>signed in"]
+    VISITOR["Visitor<br/>follows a link"]
+  end
+
+  subgraph app["Vercel — one Next.js app"]
+    direction TB
+    MW["Clerk middleware<br/>allowlist — never /:slug"]
+    API["Route handlers<br/>create · list · edit · stats"]
+    RED["GET /:slug<br/>302, then log the click"]
+    SWEEP["Daily sweep<br/>token-gated cron"]
+  end
+
+  subgraph managed["Managed services"]
+    direction TB
+    CLERK["Clerk<br/>sessions"]
+    REDIS(["Upstash Redis<br/>counter · rate limits"])
+    PG[("Supabase Postgres<br/>links · clicks")]
+    SAFE["Safe Browsing<br/>checked on create"]
+  end
+
+  OWNER --> MW --> API
+  VISITOR --> RED
+  API --> CLERK
+  API --> REDIS
+  API --> SAFE
+  API --> PG
+  RED --> PG
+  SWEEP --> PG
+
+  classDef hot fill:#f7ecea,stroke:#9d2e3f,stroke-width:2px,color:#1c1a19;
+  class RED,PG hot;
