@@ -1,0 +1,53 @@
+%% A COMPONENT diagram: what the pieces are and who talks to whom. The
+%% three-rung dedup ladder is described in the prose, because a component
+%% diagram and an algorithm are two different questions.
+%% ---
+%% The two entry points matter more than the boxes. A reader arrives through
+%% Clerk; the poller arrives with a bearer token and answers 401 without one.
+%% They never share a path.
+%% ---
+%% THE THIRD BOX IS "OUTSIDE THE APP", NOT "MANAGED SERVICES". Clerk and
+%% Postgres are services I pay for; a publisher's feed is a stranger's server
+%% that owes me nothing. Grouping them is honest about the trust boundary — all
+%% three are things this app cannot change — and the looser name is what makes
+%% it so.
+%% ---
+%% KEEP THE RANK COUNT DOWN. Every extra left-to-right rank — including the one
+%% a long edge label occupies — widens the drawing, and a wide drawing inside a
+%% 68ch column scales its own labels into illegibility. The "conditional GET,
+%% 304 writes nothing" label lived on the longest edge here and rendered
+%% detached at the top of the frame; it is a sentence of prose now.
+flowchart LR
+  subgraph clients["Clients"]
+    direction TB
+    READER["Reader<br/>signed in"]
+    CRON["Vercel Cron<br/>bearer token"]
+  end
+
+  subgraph app["Vercel — one Next.js app"]
+    direction TB
+    UI["Reader UI<br/>folders · list · article"]
+    POLL["/api/poll<br/>401 without the secret"]
+    RESOLVE["Resolver<br/>id · canonical URL · title hash"]
+    PROXY["Signed proxies<br/>images · publisher page"]
+  end
+
+  subgraph outside["Outside the app"]
+    direction TB
+    CLERK["Clerk<br/>accounts"]
+    PG[("Postgres<br/>feeds · articles<br/>arrivals · reads")]
+    FEEDS["Publisher feeds<br/>RSS · Atom · JSON Feed"]
+  end
+
+  READER --> UI
+  CRON --> POLL
+  UI --> CLERK
+  UI --> PG
+  UI --> PROXY
+  PROXY --> FEEDS
+  POLL --> FEEDS
+  POLL --> RESOLVE
+  RESOLVE --> PG
+
+  classDef hot fill:#f7ecea,stroke:#9d2e3f,stroke-width:2px,color:#1c1a19;
+  class RESOLVE,PG hot;

@@ -1,0 +1,45 @@
+%% A COMPONENT diagram: what the pieces are and who talks to whom. The ranking
+%% formula and the comment path encoding are in the prose, because a component
+%% diagram and an algorithm are two different questions.
+%% ---
+%% Nothing is fetched by the browser. Every read is a Server Component and every
+%% write is a form POST, so there is no client data layer to draw.
+%% ---
+%% KEEP THE RANK COUNT DOWN. Every extra left-to-right rank — including the one
+%% a long edge label occupies — widens the drawing, and a wide drawing inside a
+%% 68ch column scales its own labels into illegibility. Measured: an earlier
+%% version with two edge labels and a three-node chain inside the data subgraph
+%% rendered at 6.25:1, about 10px of effective text. Edges inside a subgraph
+%% stack vertically; chains across subgraphs do not.
+flowchart LR
+  subgraph browsers["Browsers"]
+    direction TB
+    READER["Reader<br/>no JavaScript needed"]
+    MEMBER["Member<br/>votes · replies · submits"]
+  end
+
+  subgraph app["Vercel — one Next.js app"]
+    direction TB
+    PAGES["Server Components<br/>front page · thread · profile"]
+    ACTIONS["Server Actions<br/>plain form POSTs"]
+  end
+
+  subgraph managed["Managed services"]
+    direction TB
+    CLERK["Clerk<br/>identity"]
+    CORE[("Post · Comment · Vote<br/>Comment.path is the index")]
+    JOB{{"pg_cron, every minute<br/>refresh_ranked_posts"}}
+    RANKED[("RankedPost<br/>score DESC, indexed")]
+  end
+
+  READER --> PAGES
+  MEMBER --> PAGES
+  MEMBER --> ACTIONS
+  PAGES --> CLERK
+  PAGES --> CORE
+  PAGES --> RANKED
+  ACTIONS --> CORE
+  JOB --> RANKED
+
+  classDef hot fill:#f7ecea,stroke:#9d2e3f,stroke-width:2px,color:#1c1a19;
+  class RANKED,JOB hot;

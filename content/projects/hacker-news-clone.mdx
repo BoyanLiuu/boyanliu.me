@@ -1,0 +1,187 @@
+---
+title: ByteBoard
+summary: >-
+  A Hacker News clone built to work through two problems that have real answers
+  rather than preferences — a time-decay ranking Postgres cannot index, and
+  arbitrary-depth comment trees loaded in one query.
+outcome: 0.26 ms to rank the front page, one query for 400 comments
+date: "2026-11-22"
+role: Solo
+stack: [nextjs, react, typescript, tailwind, postgres, prisma, supabase, clerk]
+status: live
+featured: true
+order: 0
+cover: /projects/hacker-news-clone/front-page.png
+coverAlt: >-
+  The ByteBoard front page — a ruled list of thirty stories with rank, points,
+  title, domain, age and comment count in aligned columns, rank 1 showing 830
+  points at 17 hours old above entries with more points and more age.
+problem: >-
+  A front page ordered by score and age has no index Postgres can use, because
+  every score changes every minute — the denominator is the article's age. A
+  comment tree of arbitrary depth has the matching problem on read, where the
+  obvious implementations are a recursive CTE or an N+1, and both get slower
+  exactly when a thread gets interesting.
+approach: >-
+  The ranking formula lives only in SQL, inside a function pg_cron runs every
+  minute that rebuilds a RankedPost table wholesale in one statement. Comment
+  order comes from a materialised path — each id zero-padded to ten digits and
+  joined with dots — so lexicographic order equals depth-first display order
+  and one ORDER BY returns the rows already arranged.
+result: >-
+  Live on Vercel. Ranking the front page went from 23.25 ms of scan-and-sort to
+  a 0.26 ms index scan, and a 400-comment thread loads in one query with no
+  recursion. The measurement that mattered most showed the 91× was worth about
+  20 ms of a 135 ms request, and that the real cost was Prisma's round trips.
+media: []
+links:
+  repo: https://github.com/BoyanLiuu/hacker-news-clone
+  demo: https://hacker-news-clone-pi.vercel.app
+---
+
+ByteBoard is a Hacker News clone. I did not build it to have one — I built it
+because two of its problems have real answers instead of preferences.
+
+The front page is ordered by score and age, and no index can serve that,
+because every score changes every minute. Comment threads nest to arbitrary
+depth, and the obvious ways to load one get slower exactly when the thread gets
+interesting.
+
+Everything renders on the server. Nothing is fetched by the browser.
+
+## What I set out to learn
+
+**Ranking something whose order expires.** Score is a function of age, so the
+ordering is stale the moment it is computed. That rules out the normal answer of
+an index on a column.
+
+**Trees in one query.** Not a recursive CTE, not N+1, not assembling parents in
+application code.
+
+**Where the time actually goes.** I expected to find it in the query. I was
+wrong, and finding that out was worth more than the optimisation I set out to
+make.
+
+**Interaction thin enough to skip.** Votes, replies and submissions as plain
+form POSTs, so the site works before JavaScript arrives.
+
+## How it works
+
+<Diagram
+  name="hacker-news-clone/architecture"
+  alt="Readers and members both reach Server Components — the front page, a thread, a profile — which check Clerk for identity, read the Post, Comment and Vote tables where Comment.path is the index, and read RankedPost, which is indexed on score descending. Members also post to Server Actions, which write the same core tables. A pg_cron job named refresh_ranked_posts runs every minute and writes RankedPost."
+  caption="No client data layer, because there is no client fetching. The highlighted pair is the ranking: a table that is rebuilt rather than updated, and the job that rebuilds it."
+/>
+
+The score is a single expression:
+
+```
+score = (points − 1) / (age_hours + 2) ^ 1.8
+```
+
+It is computed **only in SQL**, by `refresh_ranked_posts()` on `pg_cron` every
+minute, over a seven-day candidate window, into `RankedPost(score DESC)`.
+
+There is no second copy of the formula in TypeScript. A duplicate would be a
+thing that can disagree with the order on screen, and the disagreement would be
+invisible — both versions return a plausible list.
+
+Because the denominator is age, every score changes every minute, so the table
+is **rebuilt wholesale inside one statement**. That is also what keeps a reader
+from ever seeing it empty.
+
+## The number that did not decide it
+
+Measured against 1,380 stories, 977 of them inside the window:
+
+|                             | statement                  |   execution | plan                      |
+| --------------------------- | -------------------------- | ----------: | ------------------------- |
+| score and sort at read time | inline SQL, `LIMIT 30`     |    23.25 ms | seq scan + top-N heapsort |
+| read a materialised score   | index scan on `RankedPost` | **0.26 ms** | index scan                |
+
+That is 91× faster, and **the 91× is not why materialising won.**
+
+A round trip to Supabase is roughly 105 ms and the query inside it costs
+0.26 ms. So the whole saving is worth about 20 ms of a 135 ms request — real,
+but not the kind of number a design decision should rest on.
+
+The actual reason is `computedAt`. It only exists if something computed it. An
+inline score is `now()` by construction, so it can never be stale — which
+sounds like a feature and is in fact the absence of a measurement. A
+materialised table can tell you it is four minutes behind. An expression
+evaluated at read time cannot tell you anything.
+
+That argument has a cost, and leaving it out would make the case look better
+than it is. **A materialised table can be stale.** If `pg_cron` stops, the
+front page keeps serving the order from whatever minute the job last ran.
+Nothing on the page looks wrong, because a slightly old Hacker News front page
+is indistinguishable from a current one. The defence is the same column.
+`computedAt` turns staleness into a number something can alarm on.
+
+Inline scoring would still win at a much smaller corpus, or in a system where
+nobody would ever need to ask how old the order is. Twenty-three milliseconds
+of scan-and-sort is cheap, and one fewer moving part is worth something.
+
+## The bottleneck was somewhere else
+
+Materialising made the page **slower** at first: 320 ms against 237 ms. Not the
+query.
+
+| Prisma `relationLoadStrategy` | statements |       time |
+| ----------------------------- | ---------: | ---------: |
+| `query` (the default)         |          3 |     320 ms |
+| `join`                        |      **1** | **114 ms** |
+
+Prisma's default issues one statement per relation level, sequentially.
+`RankedPost → Post → User` is three statements, each paying a full round trip to
+do a fraction of a millisecond of work.
+
+Round trips were the only thing worth optimising here, and I would not have
+found that by reasoning about it. I found it because the change I expected to
+make the page faster made it slower, and I measured instead of explaining it
+away.
+
+## Comment trees in one query
+
+<Figure
+  src="/projects/hacker-news-clone/thread.png"
+  alt="A 400-comment ByteBoard thread: the story, a reply box, and a nested comment tree with indent rules, beside an aside titled Thread contents listing each top-level comment with its reply count."
+/>
+
+`parentId` is the truth. A materialised `path` is the index.
+
+Each segment is an id zero-padded to ten digits, joined with `.`, which makes
+lexicographic order equal numeric order. So `ORDER BY path` **is** depth-first
+display order, and Postgres returns the rows already arranged:
+
+```sql
+select * from "Comment" where "postId" = $1 order by path
+```
+
+One query, no recursive CTE, no N+1, assembled in a single pass.
+
+The padding is the whole trick, and dropping it fails almost invisibly: comment
+10 sorts before comment 9, silently reordering every thread deep enough to have
+ten replies at one level. Ten digits is not arbitrary either. It is the width
+of `int4`'s maximum, 2,147,483,647, so it covers every id Postgres can issue.
+
+Which leaves the question a second copy of anything should have to answer: what
+stops the two disagreeing? A path is built from its parent's path plus the new
+id, so it is derived from `parentId` on the way in and can be rebuilt from
+`parentId` at any time. The dependency only runs one way. That is what makes
+`parentId` the source of truth and the path merely an index. The opposite
+arrangement would be two tables that can drift.
+
+## What it is not
+
+Stories, people and comments on the live site are **synthetic**. Real Hacker
+News titles and links are imported through Algolia; the authors are anonymised
+to generated names.
+
+Interaction is deliberately thin. Voting, replying, flagging, submitting and
+moderating are forms posting to Server Actions, with optimistic score updates
+read from the in-flight `FormData` rather than from client state. Thirteen
+client components in total, and the listing rows are not among them.
+
+Gravity and the seven-day window are declared inside `refresh_ranked_posts`
+rather than in TypeScript — one copy, in the thing that runs.
