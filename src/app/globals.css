@@ -1095,6 +1095,18 @@
     border: 1px solid var(--color-rule);
     border-radius: var(--radius-card);
   }
+  /*
+   * A DIAGRAM IS NOT FRAMED. The rule above is for screenshots: a border says
+   * where another surface ends. A diagram is line work on this page's own
+   * ground and its nodes carry their own borders, so a frame would draw one
+   * more rectangle around a drawing made of rectangles. This needs to live
+   * here rather than as a utility class on the element, because `.prose-swiss
+   * img` outranks a single class.
+   */
+  .prose-swiss figure[data-diagram] img {
+    border: 0;
+    border-radius: 0;
+  }
 
   /* Code blocks from rehype-pretty-code (Shiki dual themes). */
   .prose-swiss [data-rehype-pretty-code-figure] {

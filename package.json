@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev -H 127.0.0.1",
-    "build": "next build",
+    "dev": "pnpm diagrams && next dev -H 127.0.0.1",
+    "build": "pnpm diagrams && next build",
     "start": "next start -H 127.0.0.1",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
@@ -20,7 +20,8 @@
     "new:post": "node scripts/new-content.mjs post",
     "new:project": "node scripts/new-content.mjs project",
     "schemas": "node scripts/generate-schemas.mts",
-    "new:bookmark": "node scripts/new-bookmark.mts"
+    "new:bookmark": "node scripts/new-bookmark.mts",
+    "diagrams": "node scripts/render-diagrams.mjs"
   },
   "dependencies": {
     "@content-collections/mdx": "^0.2.2",
@@ -52,6 +53,7 @@
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prefer-arrow-functions": "3.10.2",
     "github-slugger": "^2.0.0",
+    "mermaid": "^12.4.1",
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "rehype-autolink-headings": "^7.1.0",

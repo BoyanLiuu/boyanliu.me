@@ -59,11 +59,64 @@ export const Figure = ({
   </figure>
 );
 
+/**
+ * A Mermaid diagram, rendered ahead of time. Usage in MDX:
+ *
+ *     <Diagram name="tiny-url/architecture" alt="…" caption="…" />
+ *
+ * The source lives at `content/diagrams/<name>.mmd` and `pnpm diagrams` turns
+ * it into `public/diagrams/<name>.svg`. This only embeds the result, so the
+ * diagram is an ordinary image: no Mermaid in the client bundle, present in
+ * the HTML for view-source, print and feed readers, and no third-party
+ * request — which is the same standard the fonts here are held to.
+ *
+ * THE ALT TEXT IS REQUIRED AND IS NOT THE CAPTION. A diagram is the one place
+ * a reader who cannot see it loses the most, and Mermaid gives no alt of its
+ * own. Describe what the diagram SHOWS; use the caption for what it means.
+ *
+ * Two things learned building the renderer, worth knowing before editing a
+ * `.mmd`: keep labels short, because Mermaid wraps long text into unreadable
+ * stacks and an explanation that needs reading belongs in the prose; and HTML
+ * labels are off, so `<br/>` is the only break available — the default wraps
+ * every label in `<foreignObject>`, which renders as nothing when the SVG is
+ * loaded through an `<img>`.
+ *
+ * WHY THIS DOES NOT REUSE `Figure`. A screenshot is a window into another
+ * surface, so a border tells the reader where that surface ends. A diagram has
+ * no edge of its own: it is line work on the page's own ground, and its nodes
+ * already carry their own borders. Framing it draws a second rectangle around
+ * a drawing made of rectangles. So the diagram sits unframed, with the caption
+ * directly beneath it.
+ */
+export const Diagram = ({
+  name,
+  alt,
+  caption,
+}: {
+  name: string;
+  alt: string;
+  caption?: string;
+}) => (
+  <figure className="my-8" data-diagram>
+    {/* eslint-disable-next-line @next/next/no-img-element -- a pre-rendered SVG, deliberately not next/image */}
+    <img
+      src={`/diagrams/${name}.svg`}
+      alt={alt}
+      loading="lazy"
+      className="h-auto w-full"
+    />
+    {caption && (
+      <figcaption className="mt-3 text-label text-muted">{caption}</figcaption>
+    )}
+  </figure>
+);
+
 export const mdxComponents = {
   a: Anchor,
   pre: CodeBlock,
   Callout,
   Figure,
+  Diagram,
   YouTube,
   Playground,
   LivePoll,
