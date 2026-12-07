@@ -13,12 +13,7 @@ coverAlt: Livepoll's landing page, deep green, with the headline "Ask the room. 
 problem: A poll on a projector is the one place a lost update has an audience. Two people tap at the same moment and the total goes down while a room watches. I wanted to build the thing where correctness under concurrency is visible rather than theoretical, and to get a tally change out to every open screen without a refresh.
 approach: One Postgres function whose body is the transaction, so no caller can skip the boundary — atomic counter updates, row locks taken in id order, and an advisory lock that serialises one voter while leaving different voters parallel. A trigger broadcasts the new numbers on the poll's own topic, and the browser reconciles that against its own optimistic update using a monotonic version column.
 result: Live on Vercel. 50 simultaneous votes and 50 simultaneous vote changes both hold the invariant per option. Results can stay hidden until you vote, enforced by a discriminated union rather than by vigilance, and the poll embeds in a third-party page with none of my JavaScript on it.
-media:
-  - type: image
-    src: /projects/livepoll/manage.png
-    alt: Livepoll's manage view for the framework poll, showing 72 votes across React, Vue, Svelte and Solid with bars and percentages, a QR code and share link, the manage link with its key masked, and a ready-to-paste iframe snippet.
-    caption: The manage view. The creator token in the manage link is masked in this screenshot — holding it is what lets you close or delete the poll.
-    theme: any
+media: []
 links:
   repo: https://github.com/BoyanLiuu/livepoll
   demo: https://livepoll-khaki.vercel.app
@@ -91,13 +86,12 @@ different browsers holding two different WebSockets, and neither one reloads.
   private window defeats it. The interface says so rather than implying a
   guarantee it cannot keep.
 
-## How a vote travels
+## How it works
 
-<Figure
-  src="/projects/livepoll/vote-path.svg"
-  alt="How a vote travels: the voter's browser calls a Server Action, which calls livepoll.cast_vote in Postgres as one round trip and one transaction. A trigger then broadcasts the new tally on the poll's own channel, and every open browser patches its copy without reloading."
-  width={1200}
-  height={460}
+<Diagram
+  name="livepoll/architecture"
+  alt="Three ways in, all on the left. A voter with a cookie and no account opens the ballot at /p/:slug; a publisher's page carries the same poll as one iframe pointing at /embed/:slug, where frame-ancestors is open; a creator holding a token in localStorage opens /manage/:slug, where frame-ancestors is none. All three routes reach one Server Action, which goes through the service and Prisma to Supabase Postgres, where cast_vote is the transaction boundary. A trigger from Postgres publishes on Supabase Realtime, one topic per poll, and a dotted WebSocket edge runs back to the voter's browser — the only edge in the drawing pointing backwards."
+  caption="Three entry points, one write path. The embed and the manage view differ by one header: frame-ancestors is open on one and none on the other."
 />
 
 Application data goes one way — Server Action, service, Prisma — and the dotted
@@ -196,7 +190,15 @@ answer was yours.
 ## The manage view is deliberately unframeable
 
 A creator closes, reopens or deletes a poll from a manage view, authorized by
-possession of the creator token rather than by any identity. Framing policy is
+possession of the creator token rather than by any identity.
+
+<Figure
+  src="/projects/livepoll/manage.png"
+  alt="Livepoll's manage view for the framework poll, showing 72 votes across React, Vue, Svelte and Solid with bars and percentages, a QR code and share link, the manage link with its key masked, and a ready-to-paste iframe snippet."
+  caption="The creator token in the manage link is masked here. Holding it is what lets you close or delete the poll."
+/>
+
+Framing policy is
 therefore set per route: `frame-ancestors *` on the embed only, while the vote
 and manage pages stay `'none'`. One policy for the whole app would have to
 choose between "embeddable" and "safe to click in", and the manage view settles

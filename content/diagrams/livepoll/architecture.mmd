@@ -1,0 +1,48 @@
+%% A COMPONENT diagram: what the pieces are and who talks to whom. The
+%% reconciliation between an optimistic update and a broadcast is argued in the
+%% prose — one diagram should answer one question.
+%% ---
+%% The dotted edge is the only one pointing back at a browser. Nothing on the
+%% server can reach a page that has already rendered, which is why a browser
+%% WebSocket exists here at all.
+%% ---
+%% KEEP THE RANK COUNT DOWN. Every extra left-to-right rank widens the drawing,
+%% and a wide drawing inside a 68ch column scales its own labels into
+%% illegibility. Measured: giving the host page its own subgraph and drawing
+%% cast_vote as a box between the Server Action and Postgres cost two ranks and
+%% rendered at 5:1. The host page is a client, so it sits with the clients; the
+%% function is named on the row it is the boundary of.
+flowchart LR
+  subgraph browsers["Browsers"]
+    direction TB
+    VOTER["Voter<br/>cookie, no account"]
+    HOST["A publisher's page<br/>one iframe"]
+    CREATOR["Creator<br/>token in localStorage"]
+  end
+
+  subgraph app["Vercel — one Next.js app"]
+    direction TB
+    BALLOT["/p/:slug<br/>ballot"]
+    EMBED["/embed/:slug<br/>frame-ancestors *"]
+    MANAGE["/manage/:slug<br/>frame-ancestors none"]
+    ACT["Server Action<br/>service · Prisma"]
+  end
+
+  subgraph managed["Managed services"]
+    direction TB
+    PG[("Supabase Postgres<br/>cast_vote is the<br/>transaction boundary")]
+    RT{{"Supabase Realtime<br/>one topic per poll"}}
+  end
+
+  VOTER --> BALLOT
+  HOST --> EMBED
+  CREATOR --> MANAGE
+  BALLOT --> ACT
+  EMBED --> ACT
+  MANAGE --> ACT
+  ACT --> PG
+  PG -. "trigger" .-> RT
+  RT -. "WebSocket" .-> VOTER
+
+  classDef hot fill:#f7ecea,stroke:#9d2e3f,stroke-width:2px,color:#1c1a19;
+  class ACT,PG hot;
