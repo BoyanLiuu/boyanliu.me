@@ -1,0 +1,47 @@
+%% A COMPONENT diagram: what the pieces are and who talks to whom. The read and
+%% write PATHS are described in the prose instead — one diagram should answer
+%% one question.
+%% ---
+%% There is no API layer to draw, deliberately: reads are Server Components
+%% querying Postgres and writes are Server Actions, so the only HTTP endpoints
+%% are search, the sign-in landing and the cron.
+flowchart LR
+  subgraph browsers["Browsers"]
+    direction TB
+    GUEST["Guest<br/>cookie only"]
+    MEMBER["Member<br/>signed in"]
+  end
+
+  subgraph app["Vercel — one Next.js app"]
+    direction TB
+    PRIN["getPrincipal<br/>user · guest · none"]
+    READ["Server Components<br/>four views, rail chrome"]
+    WRITE["Server Actions<br/>create · complete · move"]
+    SEARCH["GET /api/search<br/>the one client read"]
+    CLAIM["/auth/claim<br/>promote or merge"]
+    SVC["Service layer<br/>every query filtered on ownerId"]
+    CRON["Daily cron<br/>prune abandoned guests"]
+  end
+
+  subgraph managed["Managed services"]
+    direction TB
+    CLERK["Clerk<br/>sessions"]
+    PG[("Supabase Postgres<br/>owners · tasks · lists · labels")]
+  end
+
+  GUEST --> PRIN
+  MEMBER --> PRIN
+  MEMBER --> CLAIM
+  PRIN --> CLERK
+  PRIN --> READ
+  PRIN --> WRITE
+  PRIN --> SEARCH
+  READ --> SVC
+  WRITE --> SVC
+  SEARCH --> SVC
+  CLAIM --> SVC
+  SVC --> PG
+  CRON --> PG
+
+  classDef hot fill:#f7ecea,stroke:#9d2e3f,stroke-width:2px,color:#1c1a19;
+  class PRIN,SVC hot;
