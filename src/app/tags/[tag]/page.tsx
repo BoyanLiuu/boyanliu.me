@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { BookmarkRow } from "@/components/bookmarks/bookmark-row";
 import { PostRow } from "@/components/blog/post-row";
 import { ProjectRow } from "@/components/projects/project-row";
+import { StackFilter } from "@/components/projects/stack-filter";
 import {
   Container,
   Display,
@@ -48,9 +49,19 @@ export default async function TagPage({ params }: Props) {
         <span className="text-accent">#</span>
         {tag}
       </Display>
+      {/*
+        Only for a tag that some project is built with. On a writing-only tag
+        the row would offer stack filters that have nothing to do with the page.
+      */}
+      {projects.length > 0 && <StackFilter active={tag} />}
       <Sections className="mt-6">
+        {/*
+          No visible heading. The page is already headed `#react` and followed
+          by a row of stack filters, so a "Work" title under that repeats what
+          the reader has just read. The accessible name stays — see `hideTitle`.
+        */}
         {projects.length > 0 && (
-          <Section title={siteConfig.ui.selectedWork}>
+          <Section title={siteConfig.ui.work} hideTitle>
             {projects.map((project) => (
               <ProjectRow key={project.slug} project={project} />
             ))}

@@ -87,23 +87,45 @@ export const Section = ({
   aside,
   children,
   className,
+  hideTitle = false,
 }: {
   title: string;
   id?: string;
   aside?: ReactNode;
   children: ReactNode;
   className?: string;
+  /**
+   * Drop the visible heading, keep the accessible one.
+   *
+   * For a section whose page already names it — a tag page is headed `#react`
+   * and followed by a row of stack filters, so a "Work" heading under that
+   * repeats what the reader just read. The `aria-label` stays either way: a
+   * section with no name is worse to navigate by than a redundant one is to
+   * look at.
+   */
+  hideTitle?: boolean;
 }) => (
   <section
     id={id}
     aria-label={title}
-    className={cn("scroll-mt-24 pt-16 lg:pt-24", className)}
+    className={cn(
+      "scroll-mt-24",
+      // The top padding separates a section's heading from whatever precedes
+      // it. With the whole header row suppressed there is nothing to separate,
+      // and it reads as a hole between the page title and the first row.
+      hideTitle && aside === undefined ? undefined : "pt-16 lg:pt-24",
+      className,
+    )}
   >
-    <div className="relative z-20 flex flex-wrap items-center gap-x-6 gap-y-4">
-      <h2 className="font-display text-section font-bold">{title}</h2>
-      {aside}
-    </div>
-    <div className="mt-8 lg:mt-10">{children}</div>
+    {hideTitle && aside === undefined ? null : (
+      <div className="relative z-20 flex flex-wrap items-center gap-x-6 gap-y-4">
+        {hideTitle ? null : (
+          <h2 className="font-display text-section font-bold">{title}</h2>
+        )}
+        {aside}
+      </div>
+    )}
+    <div className={hideTitle ? undefined : "mt-8 lg:mt-10"}>{children}</div>
   </section>
 );
 

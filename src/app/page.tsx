@@ -23,7 +23,7 @@ import { pageAlternates, personJsonLd } from "@/lib/seo";
 export const metadata: Metadata = { alternates: pageAlternates("/") };
 
 export default function Home() {
-  const projects = getFeaturedProjects(3);
+  const projects = getFeaturedProjects();
   const posts = getPosts().slice(0, 3);
   const bookmarks = getBookmarks().slice(0, 3);
 

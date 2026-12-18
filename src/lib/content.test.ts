@@ -4,6 +4,7 @@ import {
   countValues,
   pageNumbers,
   paginate,
+  pickBySlug,
   sortByDateDesc,
   visible,
 } from "./content";
@@ -37,6 +38,22 @@ describe("content helpers", () => {
       ["kafka", 1],
       ["rust", 1],
     ]);
+  });
+});
+
+describe("pickBySlug", () => {
+  // The curated order has to survive, or Selected work silently reverts to
+  // showing whatever is newest — the thing the hand-picked list exists to stop.
+  it("returns items in the order the slugs are given, not the input order", () => {
+    expect(
+      pickBySlug(fixtures, ["new", "old"], "list").map((p) => p.slug),
+    ).toEqual(["new", "old"]);
+  });
+
+  it("throws on a slug that matches nothing, naming it and the alternatives", () => {
+    expect(() => pickBySlug(fixtures, ["new", "paste"], "site.json x")).toThrow(
+      /site\.json x lists "paste".*Available: old, draft, new/,
+    );
   });
 });
 

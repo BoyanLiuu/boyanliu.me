@@ -209,6 +209,16 @@
       },
       "description": "Header navigation, in order"
     },
+    "featuredProjects": {
+      "minItems": 1,
+      "maxItems": 6,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Project slugs on the home page's Selected work, in the order shown. Curated by hand, not by date — an unknown slug fails the build rather than quietly dropping a card"
+    },
     "features": {
       "type": "object",
       "properties": {
@@ -271,6 +281,9 @@
         "selectedWork": {
           "type": "string"
         },
+        "work": {
+          "type": "string"
+        },
         "bookmarks": {
           "type": "string"
         },
@@ -307,6 +320,7 @@
       },
       "required": [
         "selectedWork",
+        "work",
         "bookmarks",
         "writing",
         "experience",
@@ -328,6 +342,7 @@
     "author",
     "social",
     "nav",
+    "featuredProjects",
     "features",
     "analytics",
     "theme",

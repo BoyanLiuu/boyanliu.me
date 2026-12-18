@@ -118,6 +118,13 @@ export const siteSchema = z
       )
       .min(1)
       .describe("Header navigation, in order"),
+    featuredProjects: z
+      .array(z.string().min(1))
+      .min(1)
+      .max(6)
+      .describe(
+        "Project slugs on the home page's Selected work, in the order shown. Curated by hand, not by date — an unknown slug fails the build rather than quietly dropping a card",
+      ),
     features: z.strictObject({
       comments: z
         .boolean()
@@ -164,6 +171,15 @@ export const siteSchema = z
     ui: z
       .strictObject({
         selectedWork: z.string(),
+        /**
+         * The projects heading on a tag page.
+         *
+         * Separate from `selectedWork` because the two lists are different
+         * things: the home page shows a hand-picked few, a tag page shows every
+         * project built with that tag. Reusing "Selected work" there called an
+         * exhaustive list a curated one.
+         */
+        work: z.string(),
         bookmarks: z.string(),
         writing: z.string(),
         experience: z.string(),

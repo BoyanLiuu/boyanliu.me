@@ -58,6 +58,13 @@
       "href": "/about"
     }
   ],
+  "featuredProjects": [
+    "movie-passport",
+    "livepoll",
+    "paste",
+    "tiny-url",
+    "snapmark"
+  ],
   "features": {
     "comments": false,
     "search": true,
@@ -72,6 +79,7 @@
   },
   "ui": {
     "selectedWork": "Selected work",
+    "work": "Work",
     "bookmarks": "Bookmarks",
     "writing": "Writing",
     "experience": "Experience",

@@ -20,6 +20,27 @@ export const collectTags = <T extends Tagged>(items: readonly T[]): string[] =>
     a.localeCompare(b),
   );
 
+/**
+ * Items picked by slug, in the order the slugs are given — a hand-curated list,
+ * not a sort. Throws on a slug that matches nothing, so a typo or a renamed
+ * entry fails loudly instead of quietly showing one item fewer.
+ */
+export const pickBySlug = <T extends { slug: string }>(
+  items: readonly T[],
+  slugs: readonly string[],
+  label: string,
+): T[] =>
+  slugs.map((slug) => {
+    const item = items.find((candidate) => candidate.slug === slug);
+    if (!item) {
+      throw new Error(
+        `${label} lists "${slug}", which matches no published item. ` +
+          `Available: ${items.map((candidate) => candidate.slug).join(", ")}`,
+      );
+    }
+    return item;
+  });
+
 /** Counts values across items, most common first (ties alphabetical). */
 export const countValues = <T>(
   items: readonly T[],

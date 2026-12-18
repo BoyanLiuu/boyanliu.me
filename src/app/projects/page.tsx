@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { pageAlternates } from "@/lib/seo";
-import Link from "next/link";
 import { ProjectRow } from "@/components/projects/project-row";
+import { StackFilter } from "@/components/projects/stack-filter";
 import { Container, Display, Mark } from "@/components/swiss/layout";
-import { getProjects, getSkillCounts } from "@/lib/projects";
+import { getProjects } from "@/lib/projects";
 
 export const metadata: Metadata = {
   alternates: pageAlternates("/projects"),
@@ -13,7 +13,6 @@ export const metadata: Metadata = {
 
 export default function ProjectsIndex() {
   const projects = getProjects();
-  const stacks = getSkillCounts().map(([name]) => name);
 
   return (
     <Container>
@@ -21,23 +20,7 @@ export default function ProjectsIndex() {
         Work
         <Mark />
       </Display>
-      <nav
-        aria-label="Filter by stack"
-        className="mt-8 flex flex-wrap gap-x-4 border-b border-rule pb-3 text-small"
-      >
-        <span className="inline-block py-1.5 font-bold text-accent underline underline-offset-4">
-          All
-        </span>
-        {stacks.map((stack) => (
-          <Link
-            key={stack}
-            href={`/tags/${stack}`}
-            className="inline-block py-1.5 hover:text-accent"
-          >
-            #{stack}
-          </Link>
-        ))}
-      </nav>
+      <StackFilter />
       <div className="mt-2">
         {projects.map((project) => (
           <ProjectRow key={project.slug} project={project} />

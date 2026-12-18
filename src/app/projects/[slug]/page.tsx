@@ -1,6 +1,7 @@
 import { formatProjectDate } from "@/lib/date";
 import "katex/dist/katex.min.css";
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import { pageAlternates, pageOpenGraph } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -117,7 +118,22 @@ export default async function CaseStudy({ params }: Props) {
           <div className="contents lg:sticky lg:top-6 lg:block">
             <Fact label="Role">{project.role}</Fact>
             <Fact label="Date">{formatProjectDate(project.date)}</Fact>
-            <Fact label="Stack">{project.stack.join(" · ")}</Fact>
+            {/*
+              Linked, because this is now the only route to the long tail of
+              stack tags: the Work page's filter row lists the ones that cover
+              three projects or more, and a tag like #shiki or #threejs is worth
+              following here, beside the project that uses it.
+            */}
+            <Fact label="Stack">
+              {project.stack.map((tag, i) => (
+                <Fragment key={tag}>
+                  {i > 0 && <span className="text-muted"> · </span>}
+                  <Link href={`/tags/${tag}`} className="hover:text-accent">
+                    {tag}
+                  </Link>
+                </Fragment>
+              ))}
+            </Fact>
             <Fact label="Result">
               <span className="font-display text-h2 font-bold text-accent">
                 {project.outcome}
