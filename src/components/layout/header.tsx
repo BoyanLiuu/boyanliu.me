@@ -65,13 +65,12 @@ export const Header = () => (
       aria-label="Main"
       className="hidden items-center gap-0.5 rounded-full bg-wash p-1 lg:flex"
     >
-      {siteConfig.nav.map((item, index) => {
+      {siteConfig.nav.map((item) => {
         const Icon = navIcons[item.href];
         return (
           <NavLink
             key={item.href}
             href={item.href}
-            homeActive={index === 0}
             className="inline-flex items-center rounded-full px-4 py-2 text-small font-medium text-muted transition-[background-color,color,box-shadow] duration-[180ms] hover:bg-paper hover:text-ink focus-visible:bg-paper data-[active]:bg-paper data-[active]:text-ink data-[active]:shadow-soft"
           >
             {Icon && (
