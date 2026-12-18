@@ -17,7 +17,7 @@ export const ExperienceAccordion = ({
   name?: string;
 }) => (
   <details name={name} className="role group/role border-t border-rule">
-    <summary className="grid cursor-pointer list-none grid-cols-4 items-baseline gap-x-4 gap-y-1 py-5 md:grid-cols-8 md:gap-x-6 lg:grid-cols-12 [&::-webkit-details-marker]:hidden">
+    <summary className="grid list-none grid-cols-4 items-baseline gap-x-4 gap-y-1 py-5 md:grid-cols-8 md:gap-x-6 lg:grid-cols-12 [&::-webkit-details-marker]:hidden">
       <span className="col-span-4 font-display text-h3 font-bold transition-colors group-hover/role:text-accent md:col-span-3 lg:col-span-4">
         {role.company}
       </span>

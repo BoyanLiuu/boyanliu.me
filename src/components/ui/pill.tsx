@@ -97,7 +97,7 @@ export const PillButton = ({
     aria-busy={pending}
     disabled={pending}
     className={cn(
-      "pill cursor-pointer disabled:cursor-not-allowed",
+      "pill disabled:cursor-not-allowed",
       sizes[size],
       tones[tone],
       className,

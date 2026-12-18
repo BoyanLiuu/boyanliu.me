@@ -125,7 +125,7 @@ const Form = ({
         <button
           type="button"
           onClick={onClear}
-          className="mt-7 inline-flex h-11 cursor-pointer items-center rounded-full border border-rule px-5 text-small font-semibold transition-[background-color,border-color,translate] duration-300 ease-out-soft hover:-translate-y-0.5 hover:border-ink hover:bg-paper"
+          className="mt-7 inline-flex h-11 items-center rounded-full border border-rule px-5 text-small font-semibold transition-[background-color,border-color,translate] duration-300 ease-out-soft hover:-translate-y-0.5 hover:border-ink hover:bg-paper"
         >
           Send another
         </button>

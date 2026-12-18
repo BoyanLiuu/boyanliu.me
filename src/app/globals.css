@@ -101,6 +101,19 @@
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
+  /*
+    Tailwind v4's preflight sets `cursor: default` on buttons, following the
+    spec'd native default. Restored here rather than per-button: it was being
+    added by hand on some controls and forgotten on others — the search and
+    theme icon buttons, the copy button on code blocks, the bookmarks pager —
+    so the pointer appeared or not depending on which component you were in.
+    Disabled controls keep the default, and a `cursor-*` utility still wins.
+  */
+  button:not(:disabled),
+  summary,
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -580,7 +593,6 @@
     border: 1px solid var(--gh-line);
     border-radius: 12px;
     background: var(--gh-bg);
-    cursor: pointer;
     transition:
       transform 0.36s var(--ease-out-soft),
       box-shadow 0.36s var(--ease-out-soft);
