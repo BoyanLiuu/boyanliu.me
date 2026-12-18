@@ -65,10 +65,7 @@ const projects = defineCollection({
      */
     date: z
       .string()
-      .regex(
-        /^\d{4}(-\d{2}(-\d{2})?)?$/,
-        "Use YYYY, YYYY-MM or YYYY-MM-DD",
-      ),
+      .regex(/^\d{4}(-\d{2}(-\d{2})?)?$/, "Use YYYY, YYYY-MM or YYYY-MM-DD"),
     role: z.string().min(1),
     stack: z.array(z.string()).min(1),
     status: z.enum(["live", "in-progress", "archived"]).default("live"),

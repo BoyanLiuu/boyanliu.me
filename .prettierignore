@@ -5,3 +5,4 @@ coverage
 test-results
 playwright-report
 content/*.schema.json
+.impeccable/hook.cache.json

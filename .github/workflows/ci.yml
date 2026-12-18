@@ -14,6 +14,11 @@ concurrency:
 
 jobs:
   check:
+    # No Playwright browser here on purpose. `pnpm build` runs `pnpm diagrams`,
+    # which renders only diagrams whose source hash does not match the committed
+    # SVG — so with the SVGs committed, as they are meant to be, it launches
+    # nothing. If this job fails asking for Chromium, a `.mmd` was committed
+    # without its render: run `pnpm diagrams` and commit the SVG too.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -45,10 +50,14 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
 
+      # Before the build, not after: `pnpm build` runs `pnpm diagrams`, which
+      # needs a browser if any diagram source has changed without its rendered
+      # SVG being committed alongside it.
       - name: Install Chromium for Playwright
         run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+
       - name: End-to-end smoke tests
         run: pnpm test:e2e
       - uses: actions/upload-artifact@v4

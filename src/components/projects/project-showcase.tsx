@@ -52,7 +52,7 @@ export const ProjectShowcase = ({
                 <ArrowUpRightIcon
                   aria-hidden
                   weight="bold"
-                  className="size-[0.55em] shrink-0 transition-transform group-hover/demo:-translate-y-0.5 group-hover/demo:translate-x-0.5"
+                  className="size-[0.55em] shrink-0 transition-transform group-hover/demo:translate-x-0.5 group-hover/demo:-translate-y-0.5"
                 />
                 <span className="sr-only">
                   — open the live app in a new tab

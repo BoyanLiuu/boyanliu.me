@@ -130,6 +130,43 @@ if (found.length === 0) {
 }
 
 /*
+ * WHICH DIAGRAMS NEED RENDERING, DECIDED BEFORE ANYTHING IS STARTED.
+ *
+ * The source's hash is written into the SVG, so an unchanged diagram is not
+ * re-rendered — and a changed one cannot be forgotten. This matters because the
+ * SVG is committed: without the check, every run would produce a diff from
+ * Mermaid's non-deterministic ids.
+ *
+ * The check runs before the browser is launched, not inside the render loop,
+ * because `pnpm build` runs this script and the SVGs are committed — so the
+ * usual run has nothing to do. Launching Chromium first made every build depend
+ * on an installed browser to do no work, which broke CI and any fresh clone
+ * that had not run `playwright install`.
+ */
+const stale = [];
+let skipped = 0;
+
+for (const { name, file } of found) {
+  const source = await readFile(file, "utf8");
+  const hash = createHash("sha256").update(source).digest("hex").slice(0, 16);
+  const out = path.join(outDir, `${name}.svg`);
+
+  if (!force) {
+    const existing = await readFile(out, "utf8").catch(() => null);
+    if (existing?.includes(`data-source-hash="${hash}"`)) {
+      skipped += 1;
+      continue;
+    }
+  }
+  stale.push({ name, source, hash, out });
+}
+
+if (stale.length === 0) {
+  console.log(`render-diagrams: ${skipped} unchanged, nothing to render`);
+  process.exit(0);
+}
+
+/*
  * Mermaid is loaded from the installed package rather than a CDN, so a build
  * with no network still renders and the version is the one in the lockfile.
  */
@@ -170,32 +207,19 @@ const server = http.createServer((request, response) => {
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
-const browser = await chromium.launch();
+const browser = await chromium
+  .launch()
+  .catch(() =>
+    fail(
+      `${stale.length} diagram(s) changed and need re-rendering, but Chromium is not installed — run \`pnpm exec playwright install chromium\``,
+    ),
+  );
 const page = await browser.newPage();
 await page.goto(`${origin}/__blank`);
 
 let rendered = 0;
-let skipped = 0;
 
-for (const { name, file } of found) {
-  const source = await readFile(file, "utf8");
-  const out = path.join(outDir, `${name}.svg`);
-
-  /*
-   * The source's hash is written into the SVG as a comment, so an unchanged
-   * diagram is not re-rendered — and a changed one cannot be forgotten. This
-   * matters because the SVG is committed: without the check, every run would
-   * produce a diff from Mermaid's non-deterministic ids.
-   */
-  const hash = createHash("sha256").update(source).digest("hex").slice(0, 16);
-  if (!force) {
-    const existing = await readFile(out, "utf8").catch(() => null);
-    if (existing?.includes(`data-source-hash="${hash}"`)) {
-      skipped += 1;
-      continue;
-    }
-  }
-
+for (const { name, source, hash, out } of stale) {
   const svg = await page.evaluate(
     async ([src, themeConfig, modulePath]) => {
       const mermaid = (await import(modulePath)).default;
