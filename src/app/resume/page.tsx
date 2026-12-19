@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { pageAlternates } from "@/lib/seo";
+import { BioText } from "@/components/about/bio-text";
 import { roleDates } from "@/components/about/experience-row";
 import { Container, Label, Mark } from "@/components/swiss/layout";
 import { siteConfig } from "@/config/site";
 import { eventAttrs, events } from "@/lib/analytics";
-import { education, experience } from "@/data/experience";
+import { certifications, education, experience } from "@/data/experience";
 import { getSkillCounts } from "@/lib/projects";
 
 export const metadata: Metadata = {
@@ -61,7 +62,9 @@ export default function Resume() {
         <h2 id="summary" className="text-label font-medium uppercase">
           Summary
         </h2>
-        <p className="mt-2 max-w-[80ch] text-body">{author.bio}</p>
+        <p className="mt-2 max-w-[80ch] text-body">
+          <BioText />
+        </p>
       </section>
 
       <section aria-labelledby="experience" className="mt-8">
@@ -118,6 +121,35 @@ export default function Resume() {
           </p>
         ))}
       </section>
+
+      {certifications.length > 0 && (
+        <section aria-labelledby="certifications" className="mt-8">
+          <h2
+            id="certifications"
+            className="border-b border-rule pb-1 text-label font-medium uppercase"
+          >
+            Certifications
+          </h2>
+          {certifications.map((item) => (
+            <p key={item.name} className="mt-2 text-body">
+              {item.name}, {item.issuer} · {item.year}
+              {item.url && (
+                <>
+                  {" · "}
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-4 print:no-underline"
+                  >
+                    Verify ↗
+                  </a>
+                </>
+              )}
+            </p>
+          ))}
+        </section>
+      )}
     </Container>
   );
 }

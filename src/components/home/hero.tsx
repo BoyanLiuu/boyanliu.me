@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { BioText } from "@/components/about/bio-text";
 import { ContactLinks } from "@/components/layout/contact-links";
 import { RotatingWords } from "@/components/motion/rotating-words";
 import { TechStack } from "./tech-stack";
@@ -103,7 +104,7 @@ export const Hero = () => {
           <RotatingWords words={accentWords} className="text-accent" />
         </h1>
         <p className="enter-up mt-6 max-w-[34rem] text-lead text-muted [animation-delay:380ms]">
-          {author.bio}
+          <BioText />
         </p>
         <ContactLinks className="mt-8" animateIn />
         <TechStack className="mt-10 lg:mt-12" />

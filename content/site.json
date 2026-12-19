@@ -11,7 +11,7 @@
     "email": "boyanliuu@gmail.com",
     "company": "amazon",
     "location": "Seattle — Remote",
-    "bio": "Frontend engineer at AWS, building console experiences for Amazon Bedrock AgentCore and Cognito with React and TypeScript, with a focus on accessibility and test automation.",
+    "bio": "I’m a frontend engineer at AWS, where I lead frontend development for the Agent Registry console in Amazon Bedrock AgentCore, from building its frontend infrastructure to shipping customer-facing features. Before that, I built console experiences for Amazon Cognito. Outside of work, I build web apps to sharpen my frontend skills and try out new ideas. Lately I’ve become interested in building agentic web apps, which led me to earn the AWS Certified Generative AI Developer – Professional certification.",
     "headline": "I’m Shawn, a frontend engineer who",
     "headlineAccent": [
       "ships React apps.",

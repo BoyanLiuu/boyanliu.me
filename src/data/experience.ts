@@ -8,3 +8,4 @@ const parsed = data as unknown as ExperienceData;
 
 export const experience: Role[] = parsed.roles;
 export const education = parsed.education;
+export const certifications = parsed.certifications ?? [];

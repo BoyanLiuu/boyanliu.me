@@ -238,8 +238,25 @@ export const experienceSchema = z
         year: z.string(),
       }),
     ),
+    /*
+     * Optional, because the bio names a certification but cannot link one: it
+     * is a plain string rendered on three pages. The verification URL lives
+     * here so a reader can check the claim instead of taking it on trust.
+     */
+    certifications: z
+      .array(
+        z.strictObject({
+          name: z.string().min(1),
+          issuer: z.string().min(1),
+          year: z.string(),
+          url: z.url().optional().describe("Public verification link"),
+        }),
+      )
+      .default([]),
   })
-  .describe("Work history and education for /about and /resume");
+  .describe(
+    "Work history, education and certifications for /about and /resume",
+  );
 
 export type ExperienceData = z.infer<typeof experienceSchema>;
 

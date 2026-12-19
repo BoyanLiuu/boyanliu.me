@@ -81,6 +81,37 @@
         ],
         "additionalProperties": false
       }
+    },
+    "certifications": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "issuer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "year": {
+            "type": "string"
+          },
+          "url": {
+            "description": "Public verification link",
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "name",
+          "issuer",
+          "year"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [
@@ -88,5 +119,5 @@
     "education"
   ],
   "additionalProperties": false,
-  "description": "Work history and education for /about and /resume"
+  "description": "Work history, education and certifications for /about and /resume"
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { pageAlternates } from "@/lib/seo";
 import Link from "next/link";
+import { BioText } from "@/components/about/bio-text";
 import { ExperienceRow } from "@/components/about/experience-row";
 import {
   Container,
@@ -28,7 +29,7 @@ export default function About() {
         <Mark />
       </Display>
       <p className="mt-8 max-w-[68ch] text-h3 font-normal">
-        {siteConfig.author.bio}
+        <BioText />
       </p>
       <Sections className="mt-6">
         <Section title={siteConfig.ui.experience}>

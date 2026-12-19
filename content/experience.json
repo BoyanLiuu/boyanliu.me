@@ -76,5 +76,13 @@
       "degree": "B.S. in Computer Science",
       "year": "2020"
     }
+  ],
+  "certifications": [
+    {
+      "name": "AWS Certified Generative AI Developer – Professional",
+      "issuer": "Amazon Web Services",
+      "year": "2026",
+      "url": "https://cp.certmetrics.com/amazon/en/public/verify/credential/8efd13dca3b54d7daeef294ff1ae399c"
+    }
   ]
 }
