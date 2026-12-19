@@ -2,6 +2,13 @@
   "$schema": "./changelog.schema.json",
   "entries": [
     {
+      "version": "2.5.0",
+      "date": "2026-12-18",
+      "emoji": "🐈",
+      "title": "Two cats in the corner",
+      "summary": "Two cats now sit in the bottom-right corner and watch your cursor. Move the pointer and they turn to keep it in view; bring it close to them, or leave the window, and they look back out at you. Behind that are 31 drawn poses rather than a 3D model, so every glance is a change of picture, and the one where they face you is the one they rest in."
+    },
+    {
       "version": "2.4.0",
       "date": "2026-12-17",
       "emoji": "🔬",
