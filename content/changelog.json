@@ -2,6 +2,20 @@
   "$schema": "./changelog.schema.json",
   "entries": [
     {
+      "version": "2.4.0",
+      "date": "2026-12-17",
+      "emoji": "🔬",
+      "title": "Nine projects you can open",
+      "summary": "Nine new projects, each with a case study and a live link. Almost none of them ask you to sign in, so you can vote in the poll, shorten a link, mark up a screenshot or keep a todo list yourself rather than reading about someone else doing it. Every study takes one decision worth arguing about, shows the measurements that settled it, and draws how the pieces fit together."
+    },
+    {
+      "version": "2.3.0",
+      "date": "2026-11-19",
+      "emoji": "📬",
+      "title": "Say hello",
+      "summary": "A contact form that actually reaches me. Write a note and it arrives by email, so there is no address to copy out and no mail client to open."
+    },
+    {
       "version": "2.2.0",
       "date": "2026-11-08",
       "emoji": "📄",
