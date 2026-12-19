@@ -134,7 +134,7 @@ export default async function CaseStudy({ params }: Props) {
                 </Fragment>
               ))}
             </Fact>
-            <Fact label="Result">
+            <Fact label="What it is">
               <span className="font-display text-h2 font-bold text-accent">
                 {project.outcome}
               </span>

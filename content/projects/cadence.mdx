@@ -2,9 +2,9 @@
 title: Cadence
 summary: >-
   A personal RSS reader that keeps one row per article, however many feeds
-  carry it — and shows you which addresses it matched, so you can check the
+  carry it, and shows you which addresses it matched, so you can check the
   collapse instead of trusting it.
-outcome: Six feeds, one unread row, and the matching is on screen
+outcome: Follow six feeds, read each story once
 date: "2026-11-30"
 role: Solo
 stack:
@@ -24,18 +24,18 @@ featured: true
 order: 0
 cover: /projects/cadence/reader.png
 coverAlt: >-
-  The Cadence reader — a sidebar of folders with unread counts, the article
-  list in the middle with a row badged "Also in 2 feeds", and the open article
-  on the right above a panel listing three publishers with each feed's raw
-  address and the discarded parts struck through.
+  The Cadence reader, with a sidebar of folders and unread counts, the article
+  list in the middle carrying a row badged "Also in 2 feeds", and the open
+  article on the right above a panel listing three publishers with each feed's
+  raw address and the discarded parts struck through.
 problem: >-
   Follow a local paper, a national one and an aggregator and the same story
   arrives three times. Most readers show three rows, and the unread count stops
-  meaning anything. Collapsing them is the obvious fix and the dangerous one —
-  deduplication you cannot inspect is indistinguishable from articles going
-  missing.
+  meaning anything. Collapsing them is the obvious fix and also the dangerous
+  one, because deduplication you cannot inspect looks exactly like articles
+  going missing.
 approach: >-
-  Every item resolves down three rungs in order — the publisher's own id, the
+  Every item resolves down three rungs in order: the publisher's own id, the
   canonicalised address, then a hash of the title and opening text. The second
   rung is global rather than per-feed, which is what collapses six feeds into
   one row. Every arrival is recorded even when the article collapses, so the
@@ -51,11 +51,11 @@ links:
   demo: https://cadence-henna-omega.vercel.app
 ---
 
-Cadence is an RSS reader for one person. The difference from the others is a
-constraint: one row per article, no matter how many feeds carry it.
+Cadence is an RSS reader for one person. What makes it different from the others
+is a constraint: one row per article, no matter how many feeds carry it.
 
 That sounds like a small feature. It is the whole project, because collapsing
-articles means deciding that two arrivals are the same thing — and getting that
+articles means deciding that two arrivals are the same thing, and getting that
 wrong silently deletes something you wanted to read.
 
 ## What I set out to learn
@@ -63,12 +63,12 @@ wrong silently deletes something you wanted to read.
 Four problems, each with an easy answer that fails quietly.
 
 **Identity without a trusted key.** Feeds carry a `<guid>`, and plenty of
-publishers regenerate it on every build. Trusting it is easy. Deciding when
-_not_ to trust it is the actual problem.
+publishers regenerate it on every build. Trusting it is easy. Deciding when _not_
+to trust it is the actual problem.
 
 **Conditional HTTP as correctness, not as an optimisation.** `ETag` and
-`If-Modified-Since` are usually framed as saving bandwidth. Here a `304` has to
-write nothing at all, which makes it a statement about state.
+`If-Modified-Since` are usually framed as a way to save bandwidth. Here a `304`
+has to write nothing at all, which makes it a statement about state.
 
 **Scheduling that earns its own interval.** A fixed poll interval is wrong for
 every feed at once. I wanted each feed's cadence derived from how often it
@@ -82,7 +82,7 @@ rather than a bug.
 
 <Diagram
   name="cadence/architecture"
-  alt="Two client entry points on the left. A signed-in reader reaches the reader UI, which checks Clerk, reads Postgres and fetches publisher images and pages through a signed proxy. Separately, Vercel Cron reaches /api/poll, an endpoint that answers 401 without the secret, which fetches the publisher feeds and passes each item to the resolver — matching on the publisher's id, the canonical URL, or a title hash — before storing it in Postgres, which holds feeds, articles, arrivals and reads. The right-hand box groups Clerk, Postgres and the publisher feeds as things outside the app."
+  alt="Two client entry points on the left. A signed-in reader reaches the reader UI, which checks Clerk, reads Postgres and fetches publisher images and pages through a signed proxy. Separately, Vercel Cron reaches /api/poll, an endpoint that answers 401 without the secret, which fetches the publisher feeds and passes each item to the resolver, matching on the publisher's id, the canonical URL, or a title hash, before storing it in Postgres, which holds feeds, articles, arrivals and reads. The right-hand box groups Clerk, Postgres and the publisher feeds as things outside the app."
   caption="Two ways in, and they never share a path: a reader arrives through Clerk, the poller arrives with a bearer token. The highlighted pair is where a silent mistake would live."
 />
 
@@ -92,9 +92,9 @@ resolves every item down three rungs **in order**:
 1. **The publisher's own id**, scoped to the feed that sent it. Trusted after a
    short probation, and skipped permanently the first time a feed is caught
    regenerating its ids on every build.
-2. **The canonicalised address** — tracking parameters, fragments and host
-   variations removed. This is the one **global** rung, and that single
-   decision is what turns one story from six feeds into one row.
+2. **The canonicalised address**, with tracking parameters, fragments and host
+   variations removed. This is the one **global** rung, and that single decision
+   is what turns one story from six feeds into one row.
 3. **The title and first 500 characters**, hashed. The fallback for feeds that
    rewrite both the id and the URL.
 
@@ -102,12 +102,12 @@ An item with no id, no address and no title is dropped rather than given a
 synthesised identity. A made-up key would make it a new article on every poll.
 
 Claiming is done with a **lease rather than a lock**, so a poll that dies does
-not hold a feed hostage; the lease expires and the feed becomes due again.
+not hold a feed hostage. The lease expires and the feed becomes due again.
 
 ## Only one rung may cross feeds
 
-Rungs one and three are scoped to a single feed. Rung two is global. That is
-not bookkeeping. It is where the risk is deliberately put.
+Rungs one and three are scoped to a single feed. Rung two is global. That is not
+bookkeeping. It is where the risk is deliberately put.
 
 Rung two matches on an address the publisher itself declared canonical, so a
 match is the publisher's claim and not my inference. Rung three **is** an
@@ -131,7 +131,7 @@ The panel beside an article is the part I would point at first.
 
 <Figure
   src="/projects/cadence/reader.png"
-  alt="The Cadence reader with the arrivals panel open: 'Also in 2 feeds: one row, 3 arrivals', listing Harbour Wire, The Lowland Courier and Northgate Daily, each with the raw address it delivered and the discarded parts — a utm_source parameter, a #top fragment, a stray www. — struck through, above the address key all three reduced to."
+  alt="The Cadence reader with the arrivals panel open: 'Also in 2 feeds: one row, 3 arrivals', listing Harbour Wire, The Lowland Courier and Northgate Daily, each with the raw address it delivered and the discarded parts, a utm_source parameter, a #top fragment, a stray www., struck through, above the address key all three reduced to."
 />
 
 Three feeds delivered one story at three addresses. Cadence shows each address
@@ -147,8 +147,8 @@ So every arrival is stored even when the article collapses. A feed-scoped list
 still shows a story another feed happens to own, and an edit marks the article
 changed without ever resetting your read state.
 
-The screenshots use a seeded demo corpus — invented publishers on the reserved
-`.example` domain — so the collapse above is reproducible by anyone who runs
+The screenshots use a seeded demo corpus, invented publishers on the reserved
+`.example` domain, so the collapse above is reproducible by anyone who runs
 `pnpm db:seed`. The matching is the same code path a real poll takes.
 
 ## An unread count that cannot drift
@@ -156,7 +156,7 @@ The screenshots use a seeded demo corpus — invented publishers on the reserved
 The count is computed from what you have read, every time it is shown. There is
 no stored counter.
 
-A stored count is faster and it is a second source of truth about something the
+A stored count is faster, and it is a second source of truth about something the
 articles table already knows. Its failure mode is a badge that says three when
 the list has none, which is the kind of bug that makes a reader distrust
 everything else on the page.
@@ -172,7 +172,7 @@ collapsed what.
 />
 
 The `not modified` column is the one worth reading. It is the conditional
-request working — the feed was asked and had nothing new, and nothing was
+request working: the feed was asked, it had nothing new, and nothing was
 written. A reader with no such table can only tell you that an article did not
 appear, not whether the feed was quiet, slow, broken, or never asked.
 
@@ -184,7 +184,7 @@ Accounts run on **Clerk's development instance**, so the sign-in card carries a
 development badge and strict caps. The hosted demo **polls once a day**, at
 07:00 UTC with up to an hour of drift, which is the limit of Vercel's Hobby
 plan; self-hosted, the sweep runs as often as you like. **One reader at a time**
-is the design, not a limit — everything is scoped per account, but nothing is
+is the design, not a limit. Everything is scoped per account, but nothing is
 built for sharing.
 
 The real one is the framed publisher view. Where a page allows framing, Cadence

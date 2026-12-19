@@ -1,7 +1,7 @@
 ---
 title: Paste
-summary: A paste bin where a credential is refused before it is given a URL, and a lapsed link answers with a receipt instead of a 404. Nothing is editable by anyone, ever. No account is needed to create one.
-outcome: A credential refused before it has a URL
+summary: A paste bin that refuses a credential before it ever gets a URL, and answers a lapsed link with a receipt instead of a 404. Nothing is editable by anyone, ever. You don't need an account to create one.
+outcome: Paste text, get a permanent link
 date: "2026-11-22"
 role: Solo
 stack:
@@ -21,15 +21,15 @@ status: live
 featured: true
 order: 0
 cover: /projects/paste/cover.png
-coverAlt: Paste's landing page, dark, headed "Paste it once. The link keeps answering." beside a sample JavaScript snippet with line numbers and copy, download and fork actions, over three figures — 220 secret rules run before the insert, 2,000 lines highlighted at save, and a 25.0 MB ceiling.
-problem: A paste bin is where credentials go to leak. The usual design scans after publication, which leaves a window where the secret is live on the internet and rotation is the only remedy left — and it keeps a table of extracted findings that is a better target than the pastes they came from. The other habit is answering a lapsed link with a 404, which tells the holder nothing about whether they have the wrong URL or the right one too late.
-approach: Move both decisions earlier. 220 compiled rules run before the insert, so a tier-1 finding writes zero rows and no id is ever issued; the same rules re-run server-side, making the in-browser check a convenience rather than the control. Retention is chosen at save and there is no delete button, so an expired paste can answer 410 Gone with a receipt — creator, size, retention, purge date and the SHA-256 of the destroyed bytes. A Postgres trigger refuses every column change except the purge, so immutability is enforced by the database rather than by convention.
-result: Live on Vercel, with pastes creatable by guests and claimable on sign-in. The render thresholds were re-measured with a committed script after the original figures turned out to be 2–3× off, and the finding changed the code — the real limit is a cap on rendered markup, not on line count.
+coverAlt: Paste's landing page, dark, headed "Paste it once. The link keeps answering." beside a sample JavaScript snippet with line numbers and copy, download and fork actions, over three figures, 220 secret rules run before the insert, 2,000 lines highlighted at save, and a 25.0 MB ceiling.
+problem: A paste bin is where credentials go to leak. The usual design scans after publication, which leaves a window where the secret is live on the internet and rotation is the only fix left. It also keeps a table of extracted findings, which makes a better target than the pastes they came from. The other habit is answering a lapsed link with a 404, which leaves the holder unable to tell whether they have the wrong URL or the right one too late.
+approach: Move both decisions earlier. 220 compiled rules run before the insert, so a tier-1 finding writes zero rows and no id is ever issued, and the same rules run again on the server, which makes the in-browser check a convenience rather than the control. Retention is chosen at save and there is no delete button, so an expired paste can answer 410 Gone with a receipt, naming the creator, size, retention, purge date and the SHA-256 of the destroyed bytes. A Postgres trigger refuses every column change except the purge, so immutability is the database's rule and not a convention.
+result: Live on Vercel, where guests can create pastes and claim them when they sign in. I re-measured the render thresholds with a committed script after the original figures turned out to be 2 to 3× off, and the finding changed the code. The real limit is a cap on rendered markup, not on line count.
 media:
   - type: image
     src: /projects/paste/refusal.png
     alt: Paste's create form holding an AWS config. A red panel reads "This cannot be saved — pattern that may indicate AWS credentials, line 3, column 21", previewing the match as AKIA…MPLE, and notes that no paste is written and no id is issued, so there is nothing to retract. The Save button is disabled.
-    caption: The refusal happens before the insert. No paste, no id, nothing to retract — and the preview keeps four characters at each end, never the secret.
+    caption: The refusal happens before the insert. No paste, no id, nothing to retract, and the preview keeps four characters at each end, never the secret.
     theme: any
   - type: image
     src: /projects/paste/tombstone.png
@@ -42,12 +42,12 @@ links:
 ---
 
 Paste text, get a permanent link. The bytes behind that link are never
-rewritten — only superseded by a new revision, or destroyed on the schedule you
-chose when you saved it. No account is needed to create one; signing in is what
-lets you claim the ones you made as a guest.
+rewritten. They can only be superseded by a new revision, or destroyed on the
+schedule you chose when you saved it. No account is needed to create one;
+signing in is what lets you claim the ones you made as a guest.
 
-Two decisions separate this from the other paste bins, and both are things a
-visitor can see rather than claims in a README.
+Two decisions separate this from the other paste bins, and both are things you
+can see for yourself rather than claims in a README.
 
 ## What it does
 
@@ -58,9 +58,9 @@ visitor can see rather than claims in a README.
   with who made it, when, how large it was, the retention chosen, and the
   SHA-256 of the bytes that were destroyed.
 - **Nothing is editable.** Not by the author, not by me. A new revision
-  supersedes an old one; the old one stays exactly as it resolved.
-- **Guest-first.** Create without an account, then claim your pastes on
-  sign-in. Claiming moves ownership and leaves authorship alone, because a
+  supersedes an old one, and the old one stays exactly as it resolved.
+- **Guest-first.** Create without an account, then claim your pastes when you
+  sign in. Claiming moves ownership and leaves authorship alone, because a
   guest really did write it.
 - **Highlighted once, at save.** Shiki renders to HTML when the revision is
   written, not on every view.
@@ -69,7 +69,7 @@ visitor can see rather than claims in a README.
 
 ## What I wanted to learn
 
-Three things, each with an easier wrong answer that still ships.
+Three things, and each one has an easier wrong answer that still ships.
 
 **Where a safety check belongs in the write path.** Scanning after the insert is
 simpler and is what most tools do. I wanted the version where the check is a
@@ -88,76 +88,76 @@ They did not, which turned out to be the most useful thing on this list.
 ## A credential never gets a URL
 
 The rules run **before** the insert, not after it. A tier-1 finding writes no
-paste, issues no id, and leaves nothing to retract. The same set runs again
-server-side on save, so the in-browser check is a convenience and the server is
-the control.
+paste, issues no id, and leaves nothing to retract. The same set runs again on
+the server when you save, so the in-browser check is a convenience and the
+server is the control.
 
 Scanning after publication leaves a window in which the credential is live on
-the internet, and by the time it closes the only remedy left is rotation. The
-finding's preview keeps four characters at each end and never the secret
-itself — a table of extracted credentials is a better target than the pastes
-they came from.
+the internet, and by the time that window closes the only fix left is rotation.
+The finding's preview keeps four characters at each end and never the secret
+itself, because a table of extracted credentials makes a better target than the
+pastes they came from.
 
-The keyword prefilter is what makes this affordable: most bodies never run most
+The keyword prefilter is what makes this affordable. Most bodies never run most
 of the 220 rules, and 256 KB of code scans in about 22 ms against a 150 ms
 budget.
 
 ## The URL outlives the bytes
 
 Retention is picked before saving, and there is no delete button afterwards.
-That is the trade — you choose how long it lives while you still have the
-context to choose well, and nobody, including the author, can quietly rewrite
-what a link resolved to.
+That is the trade. You choose how long it lives while you still have the context
+to choose well, and nobody, the author included, can quietly rewrite what a link
+resolved to.
 
-So a lapsed link becomes a record rather than a typo. The 410 carries the
-SHA-256 of the destroyed text, which means anyone holding a local copy can
-prove it is the same text they were sent.
+So a lapsed link becomes a record instead of a typo. The 410 carries the SHA-256
+of the destroyed text, which means anyone holding a local copy can prove it is
+the same text they were sent.
 
 **Immutability is the database's job here, not the application's.** A Postgres
 trigger refuses every column change except `purged_at`, so the one legal
 mutation is destroying the bytes. The specs that prove it run against the real
-database inside a transaction that is always rolled back; without credentials
-they skip and print why, rather than passing silently.
+database inside a transaction that is always rolled back. Without credentials
+they skip and print why, instead of passing silently.
 
-The id is eight base58 characters from `crypto.randomBytes`, because the id
-**is** the access control for an unlisted paste. A sequential one would make
+The id is eight base58 characters from `crypto.randomBytes`, because for an
+unlisted paste the id **is** the access control. A sequential one would make
 every paste on the site enumerable.
 
 ## What the measurements changed
 
 The render thresholds began as numbers in a design document. Re-measuring them
-with a committed script showed they were 2–3× off, and that they had recorded
-an output without its input — so there was no way to tell a regression from a
-different test body. A measurement you cannot re-run is a claim, not evidence.
+with a committed script showed they were 2 to 3× off, and that they had
+recorded an output without its input, so there was no way to tell a regression
+from a different test body. A measurement you cannot re-run is a claim, not
+evidence.
 
 The finding that changed the code: **the DOM is the constraint, and a line count
-cannot express it.** The same language at the same line count measured 171
-bytes of markup per line as real code and 604 as deliberately dense code. At
-2,000 lines that is anywhere between 348 KB and 1.2 MB of HTML, and the design
-had accepted 688 KB. No line limit is right for both ends of that range,
-because the quantity being bounded is not a function of any input the gate can
-see.
+cannot express it.** The same language at the same line count measured 171 bytes
+of markup per line as real code and 604 as deliberately dense code. At 2,000
+lines that is anywhere between 348 KB and 1.2 MB of HTML, and the design had
+accepted 688 KB. No line limit is right for both ends of that range, because
+the quantity being bounded is not a function of any input the gate can see.
 
 So the cap moved onto the **markup**, checked after rendering by both writers,
 and the line and byte gates were demoted to what they honestly are: a cheap
-refusal to start work that would be discarded anyway.
+refusal to start work that would be thrown away anyway.
 
 That check is only affordable because rendering already happens at save time. A
 refused render costs one wasted highlight on a save that still succeeded, and
-the reader falls back to escaped text with a banner — a path that already
-existed for a missing render. On a read path the same check would be
-impossible.
+the reader falls back to escaped text with a banner, a path that already existed
+for a missing render. On a read path the same check would be impossible.
 
-Highlighting cost is also superlinear past the cutoff: 200 → 2,000 lines is 9×
-the work for 10× the lines, and 20,000 → 100,000 is 4.9× for 5× the lines but
-13.4 seconds in absolute terms. The 2,000-line rung is where highlighting stops
-being bookkeeping and becomes a visible pause on a save, which is why the gates
-stayed there even after they stopped being the real limit.
+Highlighting cost is also superlinear past the cutoff. Going from 200 to 2,000
+lines is 9× the work for 10× the lines, and 20,000 to 100,000 is 4.9× for 5× the
+lines but 13.4 seconds in absolute terms. The 2,000-line rung is where
+highlighting stops being bookkeeping and becomes a visible pause on a save,
+which is why the gates stayed there even after they stopped being the real
+limit.
 
 ## What I would do differently
 
-The thresholds should have been measured before they were written down. They
-sat in the design for several milestones looking like facts, and the only
-reason they were ever checked is that I went back to write the script. Numbers
-in a design document need the command that produced them next to them, or they
-are decoration.
+The thresholds should have been measured before they were written down. They sat
+in the design for several milestones looking like facts, and the only reason
+they were ever checked is that I went back to write the script. Numbers in a
+design document need the command that produced them sitting next to them, or
+they are decoration.

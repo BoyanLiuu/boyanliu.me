@@ -1,7 +1,7 @@
 ---
 title: Nexdo
-summary: A todo app you can use before you have an account. Type "pay rent friday p1 #Home" and it shows you what it understood before it saves. Sign in later and the work you already did becomes your account's — the same row, promoted, with no task moved.
-outcome: Usable before sign-up, and the work survives it
+summary: A todo app you can use before you have an account. Type "pay rent friday p1 #Home" and it shows you what it understood before it saves anything. Sign in later and the work you already did becomes your account's, the same row promoted, with no task moved.
+outcome: Type the task, it fills in the date
 date: "2026-11-17"
 role: Solo
 stack:
@@ -21,8 +21,8 @@ featured: true
 order: 0
 cover: /projects/nexdo/today.png
 coverAlt: Nexdo's Today view on Monday 16 November 2026, with "Call the plumber next tuesday 9am p1 #Home @errands" typed into the capture box and four dismissible chips below it reading 24 Nov 9am, P1, Home and @errands, over three tasks due today and a rail offering Sign in and "Keep your tasks — create an account".
-problem: A todo list is CRUD, so the interesting parts are the three things around it. Dates are calendar concepts rather than instants, and the server renders the views — so it has to know whose "today" it is computing, and a wrong answer is invisible on the developer's own machine. Capture speed is the product, so the UI has to report a result before the server has given one. And an app nobody can try without signing up is an app most people never try, which means identity has to exist before there is a user.
-approach: Identity is a `Principal` — user, guest, or nothing written yet — and every service function takes one and filters every query on its `ownerId`, so a guest and a signed-in member produce the same query and there is no second code path. Exactly one function in the codebase reads a clock, it refuses to run without an IANA zone, and all other date work is string arithmetic. Writes are Server Actions under `useOptimistic`; reads are Server Components querying Postgres directly, so apart from search there is no API layer and no client fetching state.
+problem: A todo list is CRUD, so the interesting parts are the three things around it. Dates are calendar concepts rather than instants, and the server renders the views, so it has to know whose "today" it is computing, and a wrong answer is invisible on the developer's own machine. Capture speed is the product, so the UI has to report a result before the server has given one. And an app nobody can try without signing up is an app most people never try, which means identity has to exist before there is a user.
+approach: Identity is a `Principal`, meaning a user, a guest, or nothing written yet. Every service function takes one and filters every query on its `ownerId`, so a guest and a signed-in member produce the same query and there is no second code path. Exactly one function in the codebase reads a clock, it refuses to run without an IANA zone, and all other date work is string arithmetic. Writes are Server Actions under `useOptimistic`; reads are Server Components querying Postgres directly, so apart from search there is no API layer and no client fetching state.
 result: Live on Vercel, guest-first, with 89 unit tests run under four time zones.
 media: []
 links:
@@ -30,33 +30,33 @@ links:
   demo: https://nexdo-woad.vercel.app
 ---
 
-Nexdo is a todo app built to learn full-stack development on a problem whose
-hard parts are all outside the CRUD. Open it and type — nothing asks who you
-are. One line in, and it shows you the four fields it read back as chips you
-can dismiss before you commit to them.
+Nexdo is a todo app I built to learn full-stack development on a problem whose
+hard parts all sit outside the CRUD. Open it and type. Nothing asks who you are.
+One line in, and it shows you the four fields it read back as chips you can
+dismiss before you commit to them.
 
 ## What I set out to learn
 
-Four of them, picked because the shortcut past each one is invisible in the
+Four things, picked because the shortcut past each one is invisible in the
 finished app.
 
 **Identity before there is a user.** Most tutorials start with a sign-up form,
-because it makes `userId` a given. Starting without one forces the question of
+because that makes `userId` a given. Starting without one forces the question of
 what identity actually is in a data model, and whether an account can be added
 later without rewriting everything under it.
 
 **Calendar dates on a server that is somewhere else.** "Due today" is a
-different day in Auckland than in Los Angeles at the same instant. A dev
-machine whose server, browser and tests share one zone cannot show you a single
-one of those bugs.
+different day in Auckland than in Los Angeles at the same instant. A dev machine
+whose server, browser and tests all share one zone cannot show you a single one
+of those bugs.
 
-**Reporting a result before the server has given one.** Optimistic UI is easy
-to draw and hard to be honest about: what the UI says when the write fails, and
+**Reporting a result before the server has given one.** Optimistic UI is easy to
+draw and hard to be honest about: what the UI says when the write fails, and
 what it says when the write has not come back at all.
 
-**Writing the reasoning down as it happened.** Every decision, dead end and
-bug that changed the design went into a log at the time rather than being
-recalled afterwards. Several entries below only exist because of that.
+**Writing the reasoning down as it happened.** Every decision, dead end and bug
+that changed the design went into a log at the time, rather than being recalled
+afterwards. Several entries below only exist because of that.
 
 ## How it works
 
@@ -67,20 +67,20 @@ recalled afterwards. Several entries below only exist because of that.
 />
 
 There is no API layer in that diagram because there is nothing for one to do.
-Reads are Server Components querying Postgres directly — no serialisation
-contract, no client fetching state, no JavaScript shipped for any of it. Writes
-are Server Actions over the same service layer. The only HTTP endpoints are
-search, the route sign-in lands on, and the cron.
+Reads are Server Components querying Postgres directly, so there is no
+serialisation contract, no client fetching state, and no JavaScript shipped for
+any of it. Writes are Server Actions over the same service layer. The only HTTP
+endpoints are search, the route sign-in lands on, and the cron.
 
-Search is the one exception and earns it: it needs a response per keystroke,
+Search is the one exception, and it earns it. It needs a response per keystroke,
 caching across them, and cancellation of superseded requests, which is a Route
 Handler plus TanStack Query rather than a Server Action per character typed.
 
 ## Identity before there is a user
 
 The first mutation mints an `Owner` row and sets an `httpOnly` cookie. Only
-`sha256(token)` is stored, because the cookie is effectively a session token
-and a database dump must not hand out live sessions.
+`sha256(token)` is stored, because the cookie is effectively a session token and
+a database dump must not hand out live sessions.
 
 ```ts
 type Principal =
@@ -90,52 +90,53 @@ type Principal =
 ```
 
 Every service function takes one of those and filters every query on its
-`ownerId`. A guest and a member therefore produce the _same_ query, which is
-the point: there is no second code path to keep in step, and nothing below this
-line knows the difference. When Clerk arrived six milestones later it was one
-new branch in one file.
+`ownerId`. A guest and a member therefore produce the _same_ query, which is the
+point: there is no second code path to keep in step, and nothing below this line
+knows the difference. When Clerk arrived six milestones later it was one new
+branch in one file.
 
 Two consequences are worth stating plainly.
 
 **The owner is minted on the first _mutation_, never on a page view.** A cookie
-cannot be set from a Server Component, so the platform enforces this rather
-than my remembering to. A crawler that only issues GETs writes nothing.
+cannot be set from a Server Component, so the platform enforces this and I don't
+have to remember to. A crawler that only issues GETs writes nothing.
 
 **Authorization is the `ownerId` in the `WHERE` clause.** Mutations use
 `updateMany` rather than `update`, because Prisma's `update` takes a unique
-`where` and `ownerId` cannot go in it — so ownership would have to be a
-separate read first. `updateMany` makes "this row **and** it is mine" one
-statement, and a guessed id updates zero rows. Row-level security is enabled on
-every table as a backstop, not as the model.
+`where` and `ownerId` cannot go in it, which would make ownership a separate
+read first. `updateMany` makes "this row **and** it is mine" one statement, and a
+guessed id updates zero rows. Row-level security is enabled on every table as a
+backstop, not as the model.
 
 Signing in **promotes the same row**: one `UPDATE` flips `kind` from `GUEST` to
 `USER`, and no task moves. That is why `Task.ownerId` points at an internal
-`Owner` rather than at a Clerk user id — a schema keyed on the identity
-provider would rewrite every task a guest ever made, in a transaction whose
-size grows with how much they liked the app before signing up. If that account
-already existed, the two sets are merged instead, and the page says how many
-tasks moved.
+`Owner` rather than at a Clerk user id. A schema keyed on the identity provider
+would rewrite every task a guest ever made, in a transaction whose size grows
+with how much they liked the app before signing up. If that account already
+existed, the two sets are merged instead, and the page says how many tasks
+moved.
 
 One disclosure, since the Demo link is right there: signing in goes to Clerk's
 **development** instance. A production one needs DNS on a domain I control plus
-my own Google OAuth app — real work that teaches nothing about this codebase —
-and a development instance is not origin-locked, so it signs in happily from a
-`vercel.app` URL. The price is a consent screen branded Clerk rather than
-Nexdo, a "Development mode" badge in devtools, and a cap on how many accounts
-can exist. Guest mode, which is the part worth looking at, is unaffected.
+my own Google OAuth app, which is real work that teaches nothing about this
+codebase, and a development instance is not origin-locked, so it signs in
+happily from a `vercel.app` URL. The price is a consent screen branded Clerk
+rather than Nexdo, a "Development mode" badge in devtools, and a cap on how many
+accounts can exist. Guest mode, which is the part worth looking at, is
+unaffected.
 
 <Callout title="One honest limit">
   The cookie _is_ the identity, so clearing it before signing in makes that work
-  unreachable — the row survives until the prune cron collects it, and nobody,
-  me included, can reach it. The rail offers "Keep your tasks — create an
-  account", which is a nudge rather than a warning; saying the quiet part out
-  loud, at the moment a guest has something worth losing, is still unwritten.
+  unreachable. The row survives until the prune cron collects it, and nobody, me
+  included, can reach it. The rail offers "Keep your tasks — create an account",
+  which is a nudge rather than a warning. Saying the quiet part out loud, at the
+  moment a guest has something worth losing, is still unwritten.
 </Callout>
 
 ## Whose today is it
 
 A due date is stored as `YYYY-MM-DD` text, and "due today" is computed in the
-_user's_ zone — which has to be data on their owner row, because the server
+_user's_ zone. That has to be data on their owner row, because the server
 renders these views and would otherwise answer with whatever zone the deploy
 region happens to be in.
 
@@ -144,18 +145,18 @@ without one, and everything else is string arithmetic over `Date.UTC`, which
 makes day differences exact integers and immune to both DST and the local/UTC
 mixing that caused this bug the first two times.
 
-That shape is the safeguard, and it exists because care was not enough: I
-reintroduced the same class of bug twice by accident. Once by reading
-`chrono`'s result through `.date().toISOString()`, which shifted "tomorrow 5pm"
-into the following day. Once in a copy-pasted date formatter that compared a
-locally-constructed `Date` against `new Date("YYYY-MM-DD")` — JavaScript parses
-that string as **UTC midnight**, so the difference came out a day short at
-UTC+13 and tomorrow's chip read "16 Nov" instead of "Tomorrow". It was correct
-everywhere I live and wrong in Apia and Kiritimati.
+That shape is the safeguard, and it exists because care was not enough. I
+reintroduced the same class of bug twice by accident. Once by reading `chrono`'s
+result through `.date().toISOString()`, which shifted "tomorrow 5pm" into the
+following day. Once in a copy-pasted date formatter that compared a
+locally-constructed `Date` against `new Date("YYYY-MM-DD")`, which JavaScript
+parses as **UTC midnight**, so the difference came out a day short at UTC+13 and
+tomorrow's chip read "16 Nov" instead of "Tomorrow". It was correct everywhere I
+live and wrong in Apia and Kiritimati.
 
 The unit suite runs under four `TZ` values for that reason, and the dev server
 has a `dev:utc` mode that puts it in UTC while the browser reports its real
-zone — which is the only way to reproduce the production mismatch locally.
+zone, which is the only way to reproduce the production mismatch locally.
 
 <Figure
   src="/projects/nexdo/upcoming.png"
@@ -166,30 +167,30 @@ zone — which is the only way to reproduce the production mismatch locally.
 ## Saying what it understood
 
 Typing `pay rent friday p1 #Home` parses client-side as you type, so the chips
-need no round trip. `chrono-node` is loaded on the first keystroke rather than
-in the bundle, and the priority scanner works without it, so the first
-character is never dead while it loads.
+need no round trip. `chrono-node` is loaded on the first keystroke rather than in
+the bundle, and the priority scanner works without it, so the first character is
+never dead while it loads.
 
 Three decisions hold that together.
 
-**Matches carry spans, not just values.** The title is built by cutting
-accepted spans out of the original text, which is what lets a dismissed chip
-put its token back. A task genuinely named "P1 rollout" keeps its name;
+**Matches carry spans, not just values.** The title is built by cutting accepted
+spans out of the original text, which is what lets a dismissed chip put its
+token back. A task genuinely named "P1 rollout" keeps its name, where
 string-replacing the matched words would mangle it.
 
 **Date and time pass separate certainty gates.** `chrono` will report a full
-timestamp for almost anything. A time needs its meridiem to be certain — true
-for "5pm" and "17:00", false for a bare "at 5", which is what stops "meet at 5
-guys" becoming a 5pm task. A date needs a certain weekday, day, month or year.
-Neither certain means the match is dropped and the title is left whole.
+timestamp for almost anything. A time needs its meridiem to be certain, which is
+true for "5pm" and "17:00" and false for a bare "at 5", and that is what stops
+"meet at 5 guys" becoming a 5pm task. A date needs a certain weekday, day, month
+or year. If neither is certain the match is dropped and the title is left whole.
 
 **A phrase it cannot honour is refused outright.** "water the plants every 3
-days" is a request to repeat, and `chrono` has no notion of repetition — it
-read the interval as a single date, so the app silently created a one-off task
-due in three days and left "water the plants every" as the title. The visible
-half was the cosmetic one. The fix refuses the match, the way an unresolved
-`#token` is refused, so the phrase stays visible and recurrence is set where
-the whole rule can be expressed.
+days" is a request to repeat, and `chrono` has no notion of repetition. It read
+the interval as a single date, so the app silently created a one-off task due in
+three days and left "water the plants every" as the title. The visible half was
+the cosmetic one. The fix refuses the match, the way an unresolved `#token` is
+refused, so the phrase stays visible and recurrence is set where the whole rule
+can be expressed.
 
 That bug was found by screenshotting the deployed app for its README, which was
 the first time anyone had typed a recurrence phrase into the capture box.
@@ -200,28 +201,28 @@ Completing a task repaints in about 8ms. Creating one took ~750ms, and the
 reason was composition rather than logic: `useOptimistic` lives with the task
 array, and the capture box was a sibling under a Server Component, so there was
 nowhere to put the new row. Moving the box inside the component that owns the
-array was the structural fix — now ~20ms.
+array was the structural fix, and it is now ~20ms.
 
-The load-bearing part is that the **client mints the id**. Drawing an
-optimistic row is easy; being able to _act_ on it is not — tick the new task
-14ms later and the completion needs a real id to address, or you need a
-placeholder and a reconciliation pass on every follow-up. It is safe precisely
-because authorization is the `ownerId` filter, so a chosen id grants nothing
-and a collision just fails the insert.
+The load-bearing part is that the **client mints the id**. Drawing an optimistic
+row is easy; being able to _act_ on it is not. Tick the new task 14ms later and
+the completion needs a real id to address, or you need a placeholder and a
+reconciliation pass on every follow-up. It is safe precisely because
+authorization is the `ownerId` filter, so a chosen id grants nothing and a
+collision just fails the insert.
 
 Three smaller rules came out of getting this wrong:
 
 - **"Failed" and "not finished" are different states.** A Server Action whose
-  request never settles keeps the transition open, so the optimistic state
-  never rolls back and the UI shows a change whose fate is unknown. It now
-  resolves after 8 seconds and says "still saving" — **not** "could not save",
-  because stopping the dev server mid-click and watching the write land minutes
-  later once it restarted proved the request was queued, not dropped.
+  request never settles keeps the transition open, so the optimistic state never
+  rolls back and the UI shows a change whose fate is unknown. It now resolves
+  after 8 seconds and says "still saving", **not** "could not save", because
+  stopping the dev server mid-click and watching the write land minutes later
+  once it restarted proved the request was queued, not dropped.
 - **Never announce an outcome you do not have.** The undo toast used to appear
   immediately, telling the user their work was saved before anything had been
   written.
 - **Closing the tab inside that window cancels the write.** There is a
-  `beforeunload` guard, because the alternative surfaces as "the app lost my
+  `beforeunload` guard, because the alternative shows up as "the app lost my
   task" with no reproduction.
 
 Not everything is optimistic, and the test is whether the write changes _which_
@@ -232,34 +233,34 @@ errors.
 ## Recurrence regenerates rather than repeats
 
 Completing an occurrence writes the completion and inserts the next one in a
-single transaction, both carrying a shared `seriesId`. There is no series
-table: the first occurrence's id becomes the series id, so completion history
-is just rows, which is what lets Completed show that you did a thing five times
-rather than one row with a counter.
+single transaction, both carrying a shared `seriesId`. There is no series table:
+the first occurrence's id becomes the series id, so completion history is just
+rows, which is what lets Completed show that you did a thing five times rather
+than one row with a counter.
 
 The rule is a small typed union rather than `RRULE`. iCalendar's grammar covers
 every _fixed_ schedule and cannot express "three days after I last did this",
 which is the rule people actually want for watering plants.
 
-Only one occurrence of a series is ever open, and that invariant is
-load-bearing in a place I did not expect. Undo has to withdraw the occurrence
+Only one occurrence of a series is ever open, and that invariant turns out to be
+load-bearing somewhere I did not expect. Undo has to withdraw the occurrence
 that a completion created, and it can find it without a back-pointer column:
-because only completing spawns the next one, the open sibling in the series is
+since only completing spawns the next one, the open sibling in the series is
 necessarily the one this completion made. The five-second undo toast makes that
-a routine path rather than an edge case — without it, every undo of a recurring
-task would leave two live copies.
+a routine path rather than an edge case, and without it every undo of a
+recurring task would leave two live copies.
 
 It also settles a question the plan had left open. With one live occurrence
 there is nothing to disambiguate, so there is no "this occurrence or the whole
-series?" dialog: editing it _is_ editing the series, and past occurrences stay
+series?" dialog. Editing it _is_ editing the series, and past occurrences stay
 as history.
 
 ## What the tests are for
 
 89 unit tests, run under four time zones. They cover calendar arithmetic, the
 capture parser including its deliberate non-parses, recurrence, and fractional
-ordering — the pure logic, which is where this app is actually hard and which a
-test pins down cheaply. UI behaviour is checked by opening it.
+ordering. That is the pure logic, which is where this app is actually hard and
+which a test pins down cheaply. UI behaviour is checked by opening it.
 
 Two findings from the suite itself are worth more than the count.
 
@@ -270,9 +271,9 @@ variation comes from starting the process under four different `TZ` values.
 
 And the ordering suite stayed green while drag-to-reorder was broken for three
 milestones. Task positions were generated as `Date.now().toString(36)`, which
-sorts correctly and is not a fractional index, so every call placing a key
-beside one threw. Every test built its inputs with the key generator, which only
-ever produces valid keys — a suite green on data the application never
+sorts correctly and is not a fractional index, so every call placing a key beside
+one threw. Every test built its inputs with the key generator, which only ever
+produces valid keys, so the suite was green on data the application never
 generates. A repair script rewrote 1,259 of 1,294 stored rows.
 
 ## Two things found by looking rather than testing
@@ -286,11 +287,11 @@ you never open is a surface you never test.
 **The first deploy failed during `pnpm install`, before anything compiled.**
 pnpm 12 moved where build-script approval is configured, so the project's
 allowlist sat unread in `package.json` and the install refused to run Prisma's
-engine fetch. It passed locally because a pre-populated `node_modules` left
-pnpm nothing to ask about. An incremental install and a cold one are different
-tests, and only the cold one is what deployment runs — so the fix was verified
-by deleting `node_modules` and installing from nothing, rather than by
-re-running the install that already worked.
+engine fetch. It passed locally because a pre-populated `node_modules` left pnpm
+nothing to ask about. An incremental install and a cold one are different tests,
+and only the cold one is what deployment runs, so the fix was verified by
+deleting `node_modules` and installing from nothing rather than by re-running
+the install that already worked.
 
 The cause was in the log's _first_ warning, fourteen seconds before the error
 that killed it: "the pnpm field in package.json is no longer read". A tool that
@@ -301,14 +302,14 @@ before it fails.
 
 Honest gaps, in the order I would fix them. Reordering can still produce
 duplicate keys across views, because the move only sees the current view's
-group — the fix is for the server to resolve the key against all of the owner's
-tasks. Search is `ILIKE` with no ranking, which is fine at personal-list scale
-and the wrong shape above it. Subtasks are not cloned onto the next occurrence,
-so a repeating checklist loses its items.
+group, and the fix is for the server to resolve the key against all of the
+owner's tasks. Search is `ILIKE` with no ranking, which is fine at personal-list
+scale and the wrong shape above it. Subtasks are not cloned onto the next
+occurrence, so a repeating checklist loses its items.
 
 And one question that changes what the product _is_ rather than how it works:
 what signing in should buy. The plan made lists, labels, recurrence and search
 member-only, and then they all got built for guests. Honouring the plan now
-would mean taking capability away from people who have it, so the current
-answer is that signing in sells durability alone — your work stops living in
-one browser. That is honest, and it is a weaker pitch, and it is not settled.
+would mean taking capability away from people who have it, so the current answer
+is that signing in sells durability alone. Your work stops living in one
+browser. That is honest, it is a weaker pitch, and it is not settled.
