@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Caveat, DM_Sans } from "next/font/google";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { ThemeProvider } from "@/components/layout/theme-provider";
+import { CatCompanion } from "@/components/pet/cat-companion";
 import { SearchDialog } from "@/components/search/search-dialog";
 import { Analytics } from "@/components/seo/analytics";
 import { GridOverlay } from "@/components/swiss/grid-overlay";
@@ -89,6 +90,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </main>
           </div>
           <Footer />
+          {/* Floats over the page from outside the sheet, so no ancestor transform can reposition a fixed element. */}
+          <CatCompanion />
           {siteConfig.features.search && <SearchDialog />}
           {siteConfig.features.analytics && (
             <Analytics clickEvents={siteConfig.analytics.customEvents} />
