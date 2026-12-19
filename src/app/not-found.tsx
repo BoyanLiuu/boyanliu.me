@@ -16,7 +16,7 @@ export default function NotFound() {
           href="/projects"
           className="underline underline-offset-4 hover:text-accent"
         >
-          Work →
+          Projects →
         </Link>
         <Link
           href="/blog"

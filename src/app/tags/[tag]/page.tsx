@@ -57,7 +57,7 @@ export default async function TagPage({ params }: Props) {
       <Sections className="mt-6">
         {/*
           No visible heading. The page is already headed `#react` and followed
-          by a row of stack filters, so a "Work" title under that repeats what
+          by a row of stack filters, so a "Projects" title under that repeats what
           the reader has just read. The accessible name stays — see `hideTitle`.
         */}
         {projects.length > 0 && (

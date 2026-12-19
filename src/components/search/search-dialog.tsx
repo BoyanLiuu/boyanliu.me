@@ -7,7 +7,7 @@ import type { SearchItem } from "@/lib/search";
 import { OPEN_SEARCH_EVENT } from "./search-trigger";
 
 const groups: { kind: SearchItem["kind"]; heading: string }[] = [
-  { kind: "project", heading: "Work" },
+  { kind: "project", heading: "Projects" },
   { kind: "post", heading: "Writing" },
   { kind: "bookmark", heading: "Bookmarks" },
   { kind: "page", heading: "Pages" },

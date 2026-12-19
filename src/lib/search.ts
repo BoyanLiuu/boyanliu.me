@@ -61,7 +61,7 @@ export const buildSearchIndex = ({
     keywords: [...b.tags, b.kind],
   })),
   ...[
-    { title: "Work", href: "/projects" },
+    { title: "Projects", href: "/projects" },
     { title: "Writing", href: "/blog" },
     { title: "Bookmarks", href: "/bookmarks" },
     { title: "Changelog", href: "/changelog" },

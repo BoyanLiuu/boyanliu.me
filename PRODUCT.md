@@ -45,7 +45,7 @@ What the site should make Shawn known for (confirmed by the owner; facts from `p
 - Dev and production servers bind to 127.0.0.1 only.
 - Lint enforces arrow functions and modern syntax; Next.js route files and `scripts/` are exempt.
 - GitHub activity is fetched at build time and revalidated daily, from GitHub GraphQL when `GITHUB_TOKEN` is set and otherwise from a public mirror. If both fail, the tile falls back to a profile link.
-- **Terminology:** Work (projects and case studies), Writing (posts), Bookmarks, Changelog, Résumé (always with the accents).
+- **Terminology:** Projects (projects and case studies), Writing (posts), Bookmarks, Changelog, Résumé (always with the accents).
 
 ## Brand Commitments
 

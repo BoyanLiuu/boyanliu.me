@@ -7,7 +7,7 @@ import { getProjects } from "@/lib/projects";
 
 export const metadata: Metadata = {
   alternates: pageAlternates("/projects"),
-  title: "Work",
+  title: "Projects",
   description: "Selected projects and case studies.",
 };
 
@@ -17,7 +17,7 @@ export default function ProjectsIndex() {
   return (
     <Container>
       <Display className="pt-10 lg:pt-14">
-        Work
+        Projects
         <Mark />
       </Display>
       <StackFilter />

@@ -98,7 +98,7 @@ export const Section = ({
    * Drop the visible heading, keep the accessible one.
    *
    * For a section whose page already names it — a tag page is headed `#react`
-   * and followed by a row of stack filters, so a "Work" heading under that
+   * and followed by a row of stack filters, so a "Projects" heading under that
    * repeats what the reader just read. The `aria-label` stays either way: a
    * section with no name is worse to navigate by than a redundant one is to
    * look at.

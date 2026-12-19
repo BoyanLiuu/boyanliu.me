@@ -17,7 +17,7 @@ export default async function Image({
   const project = getProjectBySlug((await params).slug);
   return ogImage({
     kicker: "Case study",
-    title: project?.title ?? "Work",
+    title: project?.title ?? "Projects",
     footer: project?.outcome,
   });
 }

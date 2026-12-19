@@ -209,7 +209,7 @@ A warm, near-monochrome palette of ink and paper with one deep accent that turns
 
 ### Hierarchy
 
-- **Display** (600, `clamp(2.4rem, 1.4rem + 4.2vw, 4.5rem)`, 1.08, -0.03em): the hero headline and page titles ("Work.", "Writing."). It is tuned so every cycling hero phrase fits one line on a 390px phone.
+- **Display** (600, `clamp(2.4rem, 1.4rem + 4.2vw, 4.5rem)`, 1.08, -0.03em): the hero headline and page titles ("Projects.", "Writing."). It is tuned so every cycling hero phrase fits one line on a 390px phone.
 - **Headline** (700, `clamp(2.25rem, 4.2vw, 3.25rem)`, 1.08): section titles such as "Selected work", "Experience" and "Bookmarks".
 - **Title** (700, 2rem, 1.1): case-study card titles and prose `h2`.
 - **Title small** (700, 1.375rem, 1.25): list-row titles (experience companies, posts, bookmarks, changelog entries) and prose `h3`.
